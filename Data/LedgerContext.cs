@@ -1,4 +1,4 @@
-using GroupProject325.Models;
+﻿using GroupProject325.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace GroupProject325.Data;
@@ -18,8 +18,7 @@ public class LedgerContext : DbContext
     public DbSet<Character> Characters => Set<Character>();
     public DbSet<CampaignMember> CampaignMembers => Set<CampaignMember>();
     public DbSet<UserInventory> UserInventories => Set<UserInventory>();
-    // COMMENTING THIS OUT UNTIL ENCOUNTER IS DEFINED
-    // public DbSet<Encounter> Encounters => Set<Encounter>();
+    public DbSet<Encounter> Encounters => Set<Encounter>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -43,6 +42,23 @@ public class LedgerContext : DbContext
             .HasIndex(u => u.Email)
             .IsUnique();
 
+        // Encounter 1 -> Item
+        // Item has no EncounterId property, so EF Core makes a hidden EncounterId column on Items.
+        // If an encounter is deleted, its items stay but lose the link.
+        modelBuilder.Entity<Encounter>()
+            .HasMany(e => e.Items)
+            .WithOne()
+            .HasForeignKey("EncounterId")
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // User 1 -> Encounter (the GM who created it)
+        // Tells EF Core to use CreatedByUserId instead of guessing a column called UserId.
+        // A user who created encounters can't be deleted, which protects the ledger history.
+        modelBuilder.Entity<User>()
+            .HasMany(u => u.Encounters)
+            .WithOne()
+            .HasForeignKey(e => e.CreatedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<Character>()
             .HasOne(c => c.User)
             .WithMany(u => u.Characters)

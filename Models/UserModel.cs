@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace GroupProject325.Models;
 
@@ -37,7 +37,6 @@ public class User
     public UserInventory? Inventory { get; set; }
 
     // The encounters this user has created (only a GM has that permission). 
-    // It starts as an empty list anmd is never null.
-    // COMMENTING THIS OUT UNTIL ENCOUNTER IS DEFINED
-    // public List<Encounter> Encounters { get; set; } = new();
+    // It starts as an empty list and is never null.
+    public List<Encounter> Encounters { get; set; } = new();
 }
