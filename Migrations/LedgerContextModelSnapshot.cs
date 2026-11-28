@@ -75,6 +75,27 @@ namespace GroupProject325.Migrations
                     b.ToTable("CampaignMembers");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.Character", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Characters");
+                });
+
             modelBuilder.Entity("GroupProject325.Models.CustomProperty", b =>
                 {
                     b.Property<Guid>("Id")
@@ -291,6 +312,17 @@ namespace GroupProject325.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.Character", b =>
+                {
+                    b.HasOne("GroupProject325.Models.User", "User")
+                        .WithMany("Characters")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("GroupProject325.Models.ItemPropertyValue", b =>
                 {
                     b.HasOne("GroupProject325.Models.CustomProperty", "CustomProperty")
@@ -356,6 +388,8 @@ namespace GroupProject325.Migrations
 
             modelBuilder.Entity("GroupProject325.Models.User", b =>
                 {
+                    b.Navigation("Characters");
+
                     b.Navigation("Inventory");
 
                     b.Navigation("Memberships");
