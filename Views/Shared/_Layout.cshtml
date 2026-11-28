@@ -143,19 +143,28 @@
 						<li class="nav-item">
 							<a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Dashboard">Dashboard</a>
 						</li>
-<<<<<<< HEAD
 						@* Encounters page: list of encounters (EncounterController.Index) *@
 						<li class="nav-item">
 							<a class="nav-link text-dark" asp-area="" asp-controller="Encounter" asp-action="Index">Encounters</a>
 						</li>
-=======
 						@if (User.Identity?.IsAuthenticated == true)
 						{
 							<li class="nav-item">
 								<a class="nav-link text-dark" asp-area="" asp-controller="Users" asp-action="Index">Campaign Members</a>
 							</li>
+							<li class="nav-item">
+								<form asp-controller="Account" asp-action="Logout" method="post" style="display:inline; margin:0; padding:0;">
+									<button type="submit" class="nav-link text-dark">Logout</button>
+								</form>
+							</li>
 						}
->>>>>>> origin/main
+						else
+						{
+							<li class="nav-item">
+								<a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Login</a>
+								<a class="nav-link text-dark" asp-controller="Characters" asp-action="Index">My Characters</a>
+							</li>
+						}
 						<li class="nav-item">
 							<a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Login">Login</a>
 						</li>

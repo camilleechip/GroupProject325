@@ -15,6 +15,7 @@ public class LedgerContext : DbContext
     public DbSet<Campaign> Campaigns => Set<Campaign>();
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<Character> Characters => Set<Character>();
     public DbSet<CampaignMember> CampaignMembers => Set<CampaignMember>();
     public DbSet<UserInventory> UserInventories => Set<UserInventory>();
     public DbSet<Encounter> Encounters => Set<Encounter>();
@@ -58,6 +59,12 @@ public class LedgerContext : DbContext
             .WithOne()
             .HasForeignKey(e => e.CreatedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Character>()
+            .HasOne(c => c.User)
+            .WithMany(u => u.Characters)
+            .HasForeignKey(c => c.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         // A user can only be in a campaign once.
         modelBuilder.Entity<CampaignMember>()
             .HasKey(m => new { m.UserId, m.CampaignId });
