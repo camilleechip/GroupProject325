@@ -1,0 +1,43 @@
+
+<h2>Live Updates Test</h2>
+
+<p>Waiting for inventory updates...</p>
+
+
+
+<div id="notification"
+     role="status"
+     style="
+         display: none;
+         position: fixed;
+         bottom: 20px;
+         right: 20px;
+         width: 280px;
+         padding: 16px;
+         background-color: white;
+         color: #333;
+         border: 2px solid #555;
+         border-radius: 10px;
+         box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+         z-index: 1050;
+     ">
+</div>
+
+
+
+<script>
+    const events = new EventSource('/live-updates');
+    const notification = document.getElementById('notification');
+    let hideTimer;
+
+    events.onmessage = function(event) {
+        notification.textContent = event.data;
+        notification.style.display = 'block';
+
+        clearTimeout(hideTimer);
+
+        hideTimer = setTimeout(function() {
+            notification.style.display = 'none';
+        }, 10000);
+    };
+</script>
