@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace GroupProject325.Migrations
 {
     [DbContext(typeof(LedgerContext))]
-    [Migration("20261124195013_AddCharacters")]
-    partial class AddCharacters
+    [Migration("20261201184235_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -125,6 +125,50 @@ namespace GroupProject325.Migrations
                     b.ToTable("CustomProperties");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.Encounter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CampaignId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("GoldReward")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("RewardsApplied")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("XpReward")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.ToTable("Encounters");
+                });
+
             modelBuilder.Entity("GroupProject325.Models.Item", b =>
                 {
                     b.Property<Guid>("Id")
@@ -136,6 +180,9 @@ namespace GroupProject325.Migrations
 
                     b.Property<string>("Description")
                         .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("EncounterId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -156,6 +203,8 @@ namespace GroupProject325.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EncounterId");
 
                     b.ToTable("Items");
                 });
@@ -326,6 +375,31 @@ namespace GroupProject325.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.Encounter", b =>
+                {
+                    b.HasOne("GroupProject325.Models.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GroupProject325.Models.User", null)
+                        .WithMany("Encounters")
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+                });
+
+            modelBuilder.Entity("GroupProject325.Models.Item", b =>
+                {
+                    b.HasOne("GroupProject325.Models.Encounter", null)
+                        .WithMany("Items")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("GroupProject325.Models.ItemPropertyValue", b =>
                 {
                     b.HasOne("GroupProject325.Models.CustomProperty", "CustomProperty")
@@ -384,6 +458,11 @@ namespace GroupProject325.Migrations
                     b.Navigation("Options");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.Encounter", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("GroupProject325.Models.Item", b =>
                 {
                     b.Navigation("PropertyValues");
@@ -392,6 +471,8 @@ namespace GroupProject325.Migrations
             modelBuilder.Entity("GroupProject325.Models.User", b =>
                 {
                     b.Navigation("Characters");
+
+                    b.Navigation("Encounters");
 
                     b.Navigation("Inventory");
 

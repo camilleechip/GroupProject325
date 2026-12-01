@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace GroupProject325.Migrations
 {
     /// <inheritdoc />
-    public partial class AddCharacters : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -43,24 +43,6 @@ namespace GroupProject325.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_CustomProperties", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Items",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Name = table.Column<string>(type: "TEXT", maxLength: 50, nullable: false),
-                    Description = table.Column<string>(type: "TEXT", maxLength: 300, nullable: true),
-                    Value = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
-                    Weight = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
-                    Quantity = table.Column<int>(type: "INTEGER", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Items", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -162,6 +144,38 @@ namespace GroupProject325.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Encounters",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Title = table.Column<string>(type: "TEXT", maxLength: 100, nullable: false),
+                    Description = table.Column<string>(type: "TEXT", nullable: true),
+                    GoldReward = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    XpReward = table.Column<int>(type: "INTEGER", nullable: false),
+                    RewardsApplied = table.Column<bool>(type: "INTEGER", nullable: false),
+                    CampaignId = table.Column<int>(type: "INTEGER", nullable: false),
+                    CreatedByUserId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Encounters", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Encounters_Campaigns_CampaignId",
+                        column: x => x.CampaignId,
+                        principalTable: "Campaigns",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_Encounters_Users_CreatedByUserId",
+                        column: x => x.CreatedByUserId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "UserInventories",
                 columns: table => new
                 {
@@ -177,6 +191,31 @@ namespace GroupProject325.Migrations
                         principalTable: "Users",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Items",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 50, nullable: false),
+                    Description = table.Column<string>(type: "TEXT", maxLength: 300, nullable: true),
+                    Value = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
+                    Weight = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
+                    Quantity = table.Column<int>(type: "INTEGER", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    EncounterId = table.Column<Guid>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Items", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Items_Encounters_EncounterId",
+                        column: x => x.EncounterId,
+                        principalTable: "Encounters",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.SetNull);
                 });
 
             migrationBuilder.CreateTable(
@@ -223,6 +262,16 @@ namespace GroupProject325.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Encounters_CampaignId",
+                table: "Encounters",
+                column: "CampaignId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Encounters_CreatedByUserId",
+                table: "Encounters",
+                column: "CreatedByUserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ItemPropertyValues_CustomPropertyId",
                 table: "ItemPropertyValues",
                 column: "CustomPropertyId");
@@ -236,6 +285,11 @@ namespace GroupProject325.Migrations
                 name: "IX_ItemPropertyValues_PropertyOptionId",
                 table: "ItemPropertyValues",
                 column: "PropertyOptionId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Items_EncounterId",
+                table: "Items",
+                column: "EncounterId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_PropertyOptions_CustomPropertyId",
@@ -280,19 +334,22 @@ namespace GroupProject325.Migrations
                 name: "UserInventories");
 
             migrationBuilder.DropTable(
-                name: "Campaigns");
-
-            migrationBuilder.DropTable(
                 name: "Items");
 
             migrationBuilder.DropTable(
                 name: "PropertyOptions");
 
             migrationBuilder.DropTable(
-                name: "Users");
+                name: "Encounters");
 
             migrationBuilder.DropTable(
                 name: "CustomProperties");
+
+            migrationBuilder.DropTable(
+                name: "Campaigns");
+
+            migrationBuilder.DropTable(
+                name: "Users");
         }
     }
 }
