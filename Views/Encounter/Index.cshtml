@@ -3,10 +3,16 @@
 
 <h2>Encounters</h2>
 
+@* Show any error message sent from the controller, like "Only the campaign's GM can do that" *@
+@if (TempData["Error"] != null)
+{
+    <p class="text-danger">@TempData["Error"]</p>
+}
+
 @* Button to make a new encounter. Goes to EncounterController.Create() *@
 <a asp-action="Create" class="btn btn-primary">New Encounter</a>
 
-@* Table of encounters. Each row is one encounter.*@
+@* Table of encounters. Each row is one encounter. *@
 <table class="table">
     <thead>
         <tr>
