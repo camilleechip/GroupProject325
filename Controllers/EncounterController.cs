@@ -6,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 // Gives us [Authorize], which makes users log in before using these pages
 using Microsoft.AspNetCore.Authorization;
 
+// Lets us build dropdown lists (SelectList)
+using Microsoft.AspNetCore.Mvc.Rendering;
+
 namespace GroupProject325.Controllers;
 
 // Handles creating encounters and giving their rewards to the campaign
@@ -58,10 +61,21 @@ public class EncounterController : LedgerControllerBase
     }
 
     // GET: /Encounter/Create
-    // Shows the empty form for making a new encounter
-    public IActionResult Create()
+    // Shows the empty form, with a dropdown of campaigns you're the GM of
+    public async Task<IActionResult> Create()
     {
-        // TODO: permission check, only the GM can create encounters
+        // Get the campaigns this user is the GM of
+        var campaigns = await GetGmCampaignsAsync();
+
+        // Can't make an encounter without a campaign to put it in
+        if (campaigns.Count == 0)
+        {
+            TempData["Error"] = "You need to be the GM of a campaign before you can create encounters.";
+            return RedirectToAction("Index");
+        }
+
+        // Fill the dropdown: show each campaign's Title, but send its Id
+        ViewBag.CampaignId = new SelectList(campaigns, "Id", "Title");
 
         // Show the blank Create page
         return View();
@@ -73,21 +87,32 @@ public class EncounterController : LedgerControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Title,Description,GoldReward,XpReward,CampaignId")] Encounter encounter)
     {
-        // TODO: permission check, only the GM can create encounters
-        // TODO: once login works, set CampaignId and CreatedByUserId from the
-        // logged in user instead of the form, and remove CampaignId from [Bind]
+        // Who is logged in?
+        var user = await GetCurrentUserAsync();
+
+        // Logged in with Google but never registered? Send them to the register page first
+        if (user == null) return RedirectToAction("Create", "Users");
+
+        // The campaign comes from the form, so double-check this user really is its GM
+        if (!await IsGmAsync(encounter.CampaignId)) return NotGm();
 
         // Check the rules on the model ([Required], [Range], etc.)
-        // If something is wrong, show the form again with the error messages
-        if (!ModelState.IsValid) return View(encounter);
+        if (!ModelState.IsValid)
+        {
+            // The dropdown needs filling again when the form is shown a second time,
+            // and the last number keeps their chosen campaign selected
+            ViewBag.CampaignId = new SelectList(await GetGmCampaignsAsync(), "Id", "Title", encounter.CampaignId);
+            return View(encounter);
+        }
 
-        // Add the new encounter to the database
+        // The GM who made this encounter is whoever is logged in
+        encounter.CreatedByUserId = user.Id;
+
+        // Add the new encounter and save it
         _context.Encounters.Add(encounter);
-
-        // Actually save it (nothing is saved until this runs)
         await _context.SaveChangesAsync();
 
-        // Go to the new encounter's Details page so the GM can add items to it
+        // Go to the new encounter's Details page so the GM can add items
         return RedirectToAction("Details", new { id = encounter.Id });
     }
 
@@ -300,6 +325,48 @@ public class EncounterController : LedgerControllerBase
 
         // Go back to the Details page, which will now show the encounter as applied
         return RedirectToAction("Details", new { id });
+    }
+
+    // Finds every campaign where the logged-in user is the GM.
+    // The Create page uses this list for its campaign dropdown.
+    private async Task<List<Campaign>> GetGmCampaignsAsync()
+    {
+        // Who is logged in?
+        var user = await GetCurrentUserAsync();
+
+        // Nobody registered = no campaigns, so return an empty list
+        if (user == null) return new List<Campaign>();
+
+        // Get the campaigns that have this user as a GM member, sorted A to Z
+        return await _context.Campaigns
+            .Where(c => c.Members.Any(m => m.UserId == user.Id && m.Role == CampaignRole.GM))
+            .OrderBy(c => c.Title)
+            .ToListAsync();
+    }
+
+    // Shows "only the GM can do that" and sends the user back to the encounter list.
+    private IActionResult NotGm()
+    {
+        TempData["Error"] = "Only the campaign's GM can do that.";
+        return RedirectToAction("Index");
+    }
+
+    // Checks whether the logged-in user is the GM of the given campaign.
+    // Returns false if nobody is logged in, they haven't registered yet,
+    // or they're only a Member of that campaign.
+    private async Task<bool> IsGmAsync(int campaignId)
+    {
+        // Find the User row for whoever is logged in (from LedgerControllerBase)
+        var user = await GetCurrentUserAsync();
+
+        // Signed in with Google but never registered on the Users page = no User row
+        if (user == null) return false;
+
+        // Look for a CampaignMember row saying this user is the GM of this campaign
+        return await _context.CampaignMembers.AnyAsync(m =>
+            m.CampaignId == campaignId &&
+            m.UserId == user.Id &&
+            m.Role == CampaignRole.GM);
     }
 
     // Shows an error when someone tries to change an encounter whose rewards
