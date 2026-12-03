@@ -3,24 +3,25 @@ using GroupProject325.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+// Gives us [Authorize], which makes users log in before using these pages
+using Microsoft.AspNetCore.Authorization;
+
 namespace GroupProject325.Controllers;
 
 // Handles creating encounters and giving their rewards to the campaign
 // The GM makes an encounter, adds items to it, then applies it.
 // Once applied, items can't be changed and the encounter can't be deleted or applied again.
 // The GM can still fix the gold and xp, and only the difference goes to the campaign.
-public class EncounterController : Controller
+
+// [Authorize] = you must be logged in to use any encounter page
+[Authorize]
+public class EncounterController : LedgerControllerBase
 {
-    // Our connection to the database, set once in the constructor
-    private readonly LedgerContext _context;
-
-    // ASP.NET passes in the database for us
-    public EncounterController(LedgerContext context)
+    // ASP.NET passes in the database, and we hand it to LedgerControllerBase,
+    // which stores it as _context and gives us GetCurrentUserAsync()
+    public EncounterController(LedgerContext context) : base(context)
     {
-        // Save it so every action in this class can use it
-        _context = context;
     }
-
     // GET: /Encounter
     // Shows a list of all the encounters
     public async Task<IActionResult> Index()

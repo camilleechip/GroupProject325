@@ -1,0 +1,36 @@
+@* One encounter, its reward items, and the buttons to change it.
+   Comes from EncounterController.Details(id) *@
+@model GroupProject325.Models.Encounter
+
+<h2>@Model.Title</h2>
+
+@* Show any error message sent from the controller, like "rewards were already applied".
+   TempData only lasts for one page load, so the message disappears after you see it. *@
+@if (TempData["Error"] != null)
+{
+    <p class="text-danger">@TempData["Error"]</p>
+}
+
+
+@* The encounter's details: description, rewards, and whether they've been given out *@
+<dl>
+    <dt>Description</dt>
+    @* Show the description, or a note if the GM left it blank *@
+    <dd>@(string.IsNullOrWhiteSpace(Model.Description) ? "No description" : Model.Description)</dd>
+
+    <dt>Gold</dt>
+    <dd>@Model.GoldReward.ToString("N2")</dd>
+
+    <dt>XP</dt>
+    <dd>@Model.XpReward</dd>
+
+    <dt>Status</dt>
+    @* Applied = the rewards were given to the campaign, so the encounter is locked *@
+    <dd>@(Model.RewardsApplied ? "Applied (locked)" : "Not applied yet")</dd>
+
+    <dt>Created</dt>
+    <dd>@Model.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</dd>
+
+    <dt>Last updated</dt>
+    <dd>@Model.UpdatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</dd>
+</dl>
