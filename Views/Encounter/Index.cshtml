@@ -31,8 +31,8 @@
             <tr>
                 <td>@encounter.Title</td>
 
-                @* N2 = number with 2 decimal places, like 1,250.50 *@
-                <td>@encounter.GoldReward.ToString("N2")</td>
+                @* N0 = whole number with commas, like 1,250 *@
+                <td>@encounter.GoldReward.ToString("N0")</td>
 
                 <td>@encounter.XpReward</td>
 
