@@ -1,0 +1,65 @@
+@* The form for making a new encounter. Comes from EncounterController.Create() *@
+@model GroupProject325.Models.Encounter
+
+@{
+    // Sets the browser tab's title
+    ViewData["Title"] = "New Encounter";
+}
+
+<h2>New Encounter</h2>
+<p class="text-muted">Set up the rewards first. You can add reward items on the next page.</p>
+
+<div class="row">
+    <div class="col-md-6">
+        @* Sends the form to EncounterController.Create (the POST version) *@
+        <form asp-action="Create" method="post">
+
+            @* Errors that aren't about one specific field show up here *@
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            @* Campaign dropdown, filled by ViewBag.CampaignId in the controller.
+               Only shows campaigns where you are the GM. *@
+            <div class="mb-3">
+                <label asp-for="CampaignId" class="form-label">Campaign *</label>
+                <select asp-for="CampaignId" asp-items="ViewBag.CampaignId" class="form-select"></select>
+                <span asp-validation-for="CampaignId" class="text-danger"></span>
+            </div>
+
+            @* Encounter title (required, max 100 characters from the model) *@
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label">Title *</label>
+                <input asp-for="Title" class="form-control" placeholder="e.g. Goblin Ambush" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            @* Optional notes about the encounter *@
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="3" placeholder="What happened, where it took place..."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            @* Gold reward: can't be negative, allows cents like 12.50 *@
+            <div class="mb-3">
+                <label asp-for="GoldReward" class="form-label">Gold Reward</label>
+                <input asp-for="GoldReward" type="number" step="0.01" min="0" class="form-control" />
+                <span asp-validation-for="GoldReward" class="text-danger"></span>
+            </div>
+
+            @* XP reward: whole numbers only, can't be negative *@
+            <div class="mb-3">
+                <label asp-for="XpReward" class="form-label">XP Reward</label>
+                <input asp-for="XpReward" type="number" min="0" class="form-control" />
+                <span asp-validation-for="XpReward" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Create Encounter</button>
+            <a asp-action="Index" class="btn btn-secondary ms-2">Back to Encounters</a>
+        </form>
+    </div>
+</div>
+
+@* Turns on instant error messages in the browser, before the form is even sent *@
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
