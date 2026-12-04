@@ -1,0 +1,61 @@
+@model GroupProject325.Models.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<section class="card-group" aria-labelledby="dashboard-heading">
+    <h2 id="dashboard-heading">Welcome back, @Model.UserName</h2>
+
+    @* Shows an error message (set with TempData) after a failed action. *@
+    @if (TempData["Error"] is string error)
+    {
+        <p role="alert">@error</p>
+    }
+
+    @if (!Model.Campaigns.Any())
+    {
+        <p>You are not in any campaigns yet. Start one below.</p>
+    }
+    else
+    {
+        <div class="cards">
+            @foreach (var campaign in Model.Campaigns)
+            {
+                <article class="card">
+                    <h3>@campaign.Title</h3>
+                    <span class="card-tag">@campaign.Role</span>
+                    <p>@campaign.System</p>
+                    <ul>
+                        <li>Members: @campaign.MemberCount</li>
+                        <li>Encounters: @campaign.EncounterCount</li>
+                        <li>Gold earned: @campaign.GoldEarned.ToString("N2")</li>
+                        <li>XP earned: @campaign.XpEarned</li>
+                    </ul>
+                    <div class="card-footer">
+                        <a asp-controller="Campaign" asp-action="Details" asp-route-id="@campaign.CampaignId"
+                           aria-label="Open @campaign.Title">Open</a>
+                        <a asp-controller="Encounter" asp-action="Index">Encounters</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<section class="card-group" aria-labelledby="start-heading">
+    <h2 id="start-heading">Start a campaign</h2>
+
+    @* The form posts to DashboardController.StartCampaign. The creator becomes the GM. *@
+    <form asp-controller="Dashboard" asp-action="StartCampaign" method="post">
+        <p>
+            <label for="Title">Title</label>
+            <input id="Title" name="Title" type="text" maxlength="100" required />
+        </p>
+        <p>
+            <label for="System">System</label>
+            <input id="System" name="System" type="text" maxlength="100" value="System-Agnostic" />
+        </p>
+        <button type="submit" class="btn">Create campaign</button>
+    </form>
+</section>
