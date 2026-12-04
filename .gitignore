@@ -363,3 +363,6 @@ lib/
 ledger.db
 ledger.db-shm
 ledger.db-wal
+
+# Tests folder for User
+GroupProject325.Tests/
