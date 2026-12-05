@@ -1,0 +1,101 @@
+@page "/users"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject IDbContextFactory<LedgerContext> Factory
+@inject CurrentUserService CurrentUser
+@inject NavigationManager Nav
+
+<PageTitle>Campaign Members</PageTitle>
+<h1>Campaign Members</h1>
+
+<form @onsubmit="LoadAsync" class="inline-form">
+    <input type="text" placeholder="Search by name" @bind="searchString" />
+    <button type="submit" class="button">Search</button>
+    <button type="button" class="button button-secondary" @onclick="ClearAsync">Clear</button>
+</form>
+
+@if (users is null)
+{
+    <p class="muted">Loading...</p>
+}
+else if (users.Count == 0)
+{
+    <p class="muted">No users to show. You may not have joined a campaign yet, or nothing matched your search.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>User Name</th>
+                <th>Email</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in users)
+            {
+                var isSelf = item.Id == current?.Id;
+                <tr>
+                    <td>@item.UserName @(isSelf ? "(you)" : "")</td>
+                    <td>@item.Email</td>
+                    <td>
+                        <a href="/users/@item.Id">Details</a>
+                        @if (isSelf)
+                        {
+                            <span> | </span>
+                            <a href="/users/edit/@item.Id">Edit</a>
+                            <span> | </span>
+                            <a href="/users/delete/@item.Id">Delete</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private string? searchString;
+    private List<User>? users;
+    private User? current;
+
+    protected override async Task OnInitializedAsync()
+    {
+        current = await CurrentUser.GetCurrentUserAsync();
+        if (current is null)
+        {
+            // Signed in with OAuth but no User row yet, so send 
+            // them to register
+            Nav.NavigateTo("/users/create");
+            return;
+        }
+        await LoadAsync();
+    }
+
+    private async Task ClearAsync()
+    {
+        searchString = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (current is null) return;
+        await using var db = await Factory.CreateDbContextAsync();
+
+        var campaignIds = db.CampaignMembers
+            .Where(m => m.UserId == current.Id)
+            .Select(m => m.CampaignId);
+
+        var query = db.Users.Where(u => u.Memberships.Any(m => campaignIds.Contains(m.CampaignId)));
+
+        if (!string.IsNullOrEmpty(searchString))
+        {
+            var term = searchString.ToUpper();
+            query = query.Where(u => u.UserName.ToUpper().Contains(term));
+        }
+
+        users = await query.OrderBy(u => u.UserName).ToListAsync();
+    }
+}

@@ -1,5 +1,6 @@
 using GroupProject325.Authorization;
 using GroupProject325.Data;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authorization;
@@ -21,6 +22,17 @@ builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<LiveNotifications>();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+
+// Replaces AddDbContext. Also registers a scoped LedgerContext, so remaining MVC controllers keep working.
+// Remove after finishing migration to mongo db
+builder.Services.AddDbContextFactory<LedgerContext>(
+	options => options.UseSqlite(builder.Configuration.GetConnectionString("LedgerContext")),
+	ServiceLifetime.Scoped);
+
+// Blazor services
+builder.Services.AddScoped<CurrentUserService>();
+builder.Services.AddCascadingAuthenticationState();
+
 builder.Services.AddDbContext<LedgerContext>(options =>
 { options.UseNpgsql(databaseUrl); });
 
@@ -66,7 +78,6 @@ using (var scope = app.Services.CreateScope())
 if (!app.Environment.IsDevelopment())
 {
 	app.UseExceptionHandler("/Home/Error");
-	// The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
 	app.UseHsts();
 }
 
@@ -80,6 +91,13 @@ app.UseAntiforgery();
 app.MapGet("/healthz", () => Results.Ok("Healthy")).AllowAnonymous();
 
 app.MapStaticAssets();
+
+// Blazor can't sign out cookies over SignalR, so deleting an account needs a real HTTP endpoint
+app.MapGet("/account/logout", async (HttpContext ctx) =>
+{
+	await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+	return Results.Redirect("/");
+});
 
 app.MapControllerRoute(
 		name: "default",

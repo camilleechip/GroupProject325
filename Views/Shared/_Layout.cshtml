@@ -6,7 +6,7 @@
 	<meta charset="utf-8" />
 	<meta name="description" content="Tabletop Ledger - Blazor Web App">
 	<meta name="author"
-				content="Troy Bowman, Drew Breneman, Gage D'Orlando, Sierra Evans, Camille Huggins, & Harrison Merrill">
+		  content="Troy Bowman, Drew Breneman, Gage D'Orlando, Sierra Evans, Camille Huggins, & Harrison Merrill">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<meta name="theme-color" content="#005633">
 	<meta name="color-scheme" content="light dark">
@@ -25,7 +25,7 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link rel="stylesheet"
-				href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Trade+Winds&family=Cinzel+Decorative:wght@400;700;900&display=swap">
+		  href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Trade+Winds&family=Cinzel+Decorative:wght@400;700;900&display=swap">
 	@* <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" /> *@
 	<link rel="stylesheet" href="~/css/styles.css" asp-append-version="true" />
 	<link rel="stylesheet" href="~/GroupProject325.styles.css" asp-append-version="true" />
@@ -129,7 +129,7 @@
 			<div class="container-fluid">
 				<a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">GroupProject325</a>
 				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
-								aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+						aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
 					<span class="navbar-toggler-icon"></span>
 				</button>
 				<div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
@@ -138,30 +138,32 @@
 							<a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
 						</li>
 						<li class="nav-item">
-							<a class="nav-link text-dark" asp-area="" asp-controller="Campaign" asp-action="Index">Campaigns</a>
+							<a class="nav-link text-dark" asp-area="" asp-controller="Campaign"
+							   asp-action="Index">Campaigns</a>
 						</li>
 						<li class="nav-item">
-							<a class="nav-link text-dark" asp-area="" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+							<a class="nav-link text-dark" asp-area="" asp-controller="Dashboard"
+							   asp-action="Index">Dashboard</a>
 						</li>
 						<li class="nav-item">
-							<a class="nav-link text-dark" asp-area="" asp-controller="Inventory" asp-action="Index">Inventory</a>
+							<a class="nav-link text-dark" asp-area="" asp-controller="Inventory"
+							   asp-action="Index">Inventory</a>
 						</li>
 						@* Encounters page: list of encounters (EncounterController.Index) *@
 						<li class="nav-item">
-    						<a class="nav-link text-dark"
-       						asp-area=""
-       						asp-controller="Encounter"
-       						asp-action="Index">
-        					Encounters
-    						</a>
+							<a class="nav-link text-dark" asp-area="" asp-controller="Encounter" asp-action="Index">
+								Encounters
+							</a>
 						</li>
 
 						@if (User.Identity?.IsAuthenticated == true)
 						{
 							<li class="nav-item">
-								<a class="nav-link text-dark" asp-area="" asp-controller="Users" asp-action="Index">Campaign Members</a>
-								<a class="nav-link text-dark" asp-controller="Characters" asp-action="Index">My Characters</a>
-								<form asp-controller="Account" asp-action="Logout" method="post" style="display:inline; margin:0; padding:0;">
+								<a class="nav-link text-dark" href="/me">My Account</a>
+								<a class="nav-link text-dark" href="/users">Campaign Members</a>
+								<a class="nav-link text-dark" href="/characters">My Characters</a>
+								<form asp-controller="Account" asp-action="Logout" method="post"
+									  style="display:inline; margin:0; padding:0;">
 									<button type="submit" class="nav-link text-dark">Logout</button>
 								</form>
 							</li>

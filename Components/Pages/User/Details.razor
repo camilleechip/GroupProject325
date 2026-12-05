@@ -1,0 +1,172 @@
+@page "/users/{Id:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject IDbContextFactory<LedgerContext> Factory
+@inject CurrentUserService CurrentUser
+
+<PageTitle>User Details</PageTitle>
+<h1>User Details</h1>
+
+@if (loading)
+{
+    <p class="muted">Loading...</p>
+}
+else if (user is null)
+{
+    <p class="error">User not found.</p>
+}
+else if (forbidden)
+{
+    <p class="error">You don't have access to this profile.</p>
+}
+else
+{
+    var isSelf = current?.Id == user.Id;
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="hint">@message</div>
+    }
+
+    <dl class="details">
+        <dt>User Name</dt>
+        <dd>@user.UserName</dd>
+
+        <dt>Email</dt>
+        <dd>@user.Email</dd>
+
+        <dt>Sign-in provider</dt>
+        <dd>@user.OAuthProvider</dd>
+
+        <dt>Campaigns</dt>
+        @if (user.Memberships.Count == 0)
+        {
+            <dd>Not in a campaign</dd>
+        }
+        @foreach (var membership in user.Memberships)
+        {
+            <dd>
+                @membership.Campaign?.Title (@membership.Role)
+                @if (gmCampaignIds.Contains(membership.CampaignId))
+                {
+                    <span class="inline-form">
+                        <select @bind="pendingRoles[membership.CampaignId]">
+                            @foreach (var r in Enum.GetValues<CampaignRole>())
+                            {
+                                <option value="@r">@r</option>
+                            }
+                        </select>
+                        <button type="button" class="button" @onclick="() => ChangeRoleAsync(membership.CampaignId)">Change
+                            Role</button>
+                        </span>
+                    }
+                </dd>
+            }
+        </dl>
+
+        <h4>Characters</h4>
+        @if (user.Characters.Count == 0)
+        {
+            <p>No characters yet.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var c in user.Characters.OrderBy(c => c.Name))
+                {
+                    <li><a href="/characters/@c.Id">@c.Name</a></li>
+                }
+            </ul>
+        }
+
+        @if (isSelf)
+        {
+            <p><a href="/characters/create" class="button">New character</a></p>
+        }
+
+        <p>
+            @if (isSelf)
+            {
+                <a href="/users/edit/@user.Id" class="button">Edit</a>
+            }
+            <a href="/users" class="button button-secondary">Back to List</a>
+        </p>
+    }
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private User? user;
+    private User? current;
+    private bool loading = true;
+    private bool forbidden;
+    private string? message;
+    private List<int> gmCampaignIds = new();
+    private Dictionary<int, CampaignRole> pendingRoles = new();
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        forbidden = false;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        user = await db.Users
+            .AsNoTracking()
+            .Include(u => u.Memberships).ThenInclude(m => m.Campaign)
+            .Include(u => u.Characters)
+            .FirstOrDefaultAsync(u => u.Id == Id);
+
+        current = await CurrentUser.GetCurrentUserAsync();
+
+        if (user is not null)
+        {
+            if (current is null ||
+                (current.Id != user.Id && !await CurrentUser.SharesCampaignAsync(current.Id, user.Id)))
+            {
+                forbidden = true;
+            }
+            else
+            {
+                gmCampaignIds = await db.CampaignMembers
+                    .Where(m => m.UserId == current.Id && m.Role == CampaignRole.GM)
+                    .Select(m => m.CampaignId)
+                    .ToListAsync();
+
+                pendingRoles = user.Memberships.ToDictionary(m => m.CampaignId, m => m.Role);
+            }
+        }
+        loading = false;
+    }
+
+    private async Task ChangeRoleAsync(int campaignId)
+    {
+        message = null;
+        if (current is null || user is null) return;
+        var role = pendingRoles[campaignId];
+
+        await using var db = await Factory.CreateDbContextAsync();
+
+        var isGm = await db.CampaignMembers.AnyAsync(m =>
+            m.CampaignId == campaignId && m.UserId == current.Id && m.Role == CampaignRole.GM);
+        if (!isGm) { message = "Only the campaign GM can change roles."; return; }
+
+        var target = await db.CampaignMembers.FindAsync(user.Id, campaignId);
+        if (target is null) { message = "Member not found."; return; }
+
+        if (!Enum.IsDefined(role)) { message = "Invalid role."; return; }
+
+        // Don't let the GM demote themselves and leave the campaign with no GM
+        if (target.UserId == current.Id && role != CampaignRole.GM)
+        {
+            message = "A GM can't demote themselves.";
+            return;
+        }
+
+        target.Role = role;
+        await db.SaveChangesAsync();
+        await LoadAsync();
+        message = "Role updated.";
+    }
+}
