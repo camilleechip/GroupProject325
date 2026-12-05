@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "All Campaigns";
+    var gmIds = ViewBag.GmCampaignIds as HashSet<int> ?? new HashSet<int>();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -45,7 +46,8 @@ else
                         <td>
                             @if (!string.IsNullOrWhiteSpace(campaign.Description))
                             {
-                                @(campaign.Description.Length > 80 ? campaign.Description.Substring(0, 80) + "..." : campaign.Description)
+                                @(campaign.Description.Length > 80 ? campaign.Description.Substring(0, 80) + "..." :
+                    campaign.Description)
                             }
                             else
                             {
@@ -55,12 +57,17 @@ else
                         <td>@campaign.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</td>
                         <td>
                             <a asp-action="Details" asp-route-id="@campaign.Id">Details</a> |
-                            <a asp-action="Edit" asp-route-id="@campaign.Id">Edit</a> |
-                            <a asp-action="Delete" asp-route-id="@campaign.Id">Delete</a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+                            <a asp-action="Members" asp-route-id="@campaign.Id">Members</a>
+                            @if (gmIds.Contains(campaign.Id))
+                            {
+                                <text> |
+                                    <a asp-action="Edit" asp-route-id="@campaign.Id">Edit</a> |
+                                    <a asp-action="Delete" asp-route-id="@campaign.Id">Delete</a></text>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
