@@ -23,18 +23,13 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<LiveNotifications>();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
-// Replaces AddDbContext. Also registers a scoped LedgerContext, so remaining MVC controllers keep working.
-// Remove after finishing migration to mongo db
 builder.Services.AddDbContextFactory<LedgerContext>(
-	options => options.UseSqlite(builder.Configuration.GetConnectionString("LedgerContext")),
+	options => options.UseNpgsql(databaseUrl),
 	ServiceLifetime.Scoped);
 
 // Blazor services
 builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddCascadingAuthenticationState();
-
-builder.Services.AddDbContext<LedgerContext>(options =>
-{ options.UseNpgsql(databaseUrl); });
 
 // Auth Setup Options
 var googleClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")

@@ -13,7 +13,7 @@ namespace GroupProject325.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Description",
                 table: "Characters",
-                type: "TEXT",
+                type: "character varying(2000)",
                 maxLength: 2000,
                 nullable: true);
         }
