@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: tabletopledger325
+    name: tabletopledger
     runtime: docker
     plan: free
     healthCheckPath: /healthz
