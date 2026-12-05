@@ -1,6 +1,6 @@
 # GroupProject325
 
-https://tabletopledger325.onrender.com/
+https://tabletopledger.onrender.com/
 
 This is for our group project for CSE-325 .net Software Development  
 BYU-Idaho - 08 Oct 2026 - Prof Robert Kumar  
