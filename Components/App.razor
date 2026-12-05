@@ -1,14 +1,37 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+    <!-- META DATA -->
     <meta charset="utf-8" />
+    <meta name="description" content="Tabletop Ledger - Blazor Web App" />
+    <meta name="author"
+          content="Troy Bowman, Drew Breneman, Gage D'Orlando, Sierra Evans, Camille Huggins, &amp; Harrison Merrill" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#005633" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noimageindex" />
     <base href="/" />
-    <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="css/site.css" />
+
+    <!-- Stylesheets -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Trade+Winds&family=Cinzel+Decorative:wght@400;700;900&display=swap" />
+    <link rel="stylesheet" href="@Assets["css/styles.css"]" />
+    <link rel="stylesheet" href="@Assets["GroupProject325.styles.css"]" />
+
+    <ImportMap />
     <HeadOutlet />
 </head>
+
 <body>
     <Routes />
-    <script src="_framework/blazor.web.js"></script>
+
+    <script src="@Assets["lib/jquery/dist/jquery.min.js"]"></script>
+    <script src="@Assets["lib/bootstrap/dist/js/bootstrap.bundle.min.js"]"></script>
+    <script src="@Assets["js/site.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
+
 </html>

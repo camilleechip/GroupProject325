@@ -1,5 +1,97 @@
 @inherits LayoutComponentBase
+
+<!-- SVG HERE -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
+    @* Paste your whole <symbol> block here, unchanged *@
+</svg>
+
+<header class="clearfix">
+    <figure class="logo"></figure>
+
+    <div class="slogan">
+        <h1>Tabletop Ledger 325</h1>
+        <h2>Your Game - Your Rules</h2>
+    </div>
+
+    <div class="skip-to-content"><a href="#maincontent">skip to main content</a></div>
+
+    <details class="theme-menu">
+        <summary class="theme-control">
+            <span class="visually-hidden">Color scheme</span>
+        </summary>
+        <div class="theme-extra" role="group" aria-label="Choose color scheme">
+            <label class="theme-control theme-pick" data-theme-pick="light">
+                <input name="theme-preference" type="radio" value="light">
+                <span aria-hidden="true">&#9788;&#65039;</span>
+                <span class="visually-hidden">Light</span>
+            </label>
+            <label class="theme-control theme-pick" data-theme-pick="system">
+                <input name="theme-preference" type="radio" value="system" checked>
+                <span aria-hidden="true">&#9881;&#65039;</span>
+                <span class="visually-hidden">System default</span>
+            </label>
+            <label class="theme-control theme-pick" data-theme-pick="dark">
+                <input name="theme-preference" type="radio" value="dark">
+                <span aria-hidden="true">&#127766;</span>
+                <span class="visually-hidden">Dark</span>
+            </label>
+        </div>
+    </details>
+
+    <div class="burger-menu">
+        <button onclick="toggleMenu()">&#8801;</button>
+    </div>
+
+    <nav class="site-nav">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">GroupProject325</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
+                    aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <ul class="navbar-nav flex-grow-1">
+                    <li class="nav-item"><a class="nav-link text-dark" href="/">Home</a></li>
+                    <li class="nav-item"><a class="nav-link text-dark" href="/Campaign">Campaigns</a></li>
+                    <li class="nav-item"><a class="nav-link text-dark" href="/Dashboard">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link text-dark" href="/Inventory">Inventory</a></li>
+                    <li class="nav-item"><a class="nav-link text-dark" href="/Encounter">Encounters</a></li>
+
+                    <AuthorizeView>
+                        <Authorized>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="/me">My Account</a>
+                                <a class="nav-link text-dark" href="/users">Campaign Members</a>
+                                <a class="nav-link text-dark" href="/characters">My Characters</a>
+                                <form action="/Account/Logout" method="post"
+                                      style="display:inline; margin:0; padding:0;">
+                                    <AntiforgeryToken />
+                                    <button type="submit" class="nav-link text-dark">Logout</button>
+                                </form>
+                            </li>
+                        </Authorized>
+                    </AuthorizeView>
+
+                    <li class="nav-item"><a class="nav-link text-dark" href="/Home/Login">Login</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+</header>
+
 <div class="container">
-    <a href="/">Back to MVC Home</a>
-    @Body
+    <main id="maincontent" role="main">
+        @Body
+    </main>
 </div>
+
+<footer class="border-top footer text-muted">
+    <div class="container">
+        &copy; 2026 - GroupProject325 - <a href="/Home/Privacy">Privacy</a>
+        <a href="https://github.com/camilleechip/GroupProject325/" aria-label="GitHub Profile">
+            <svg class="icon" aria-hidden="true">
+                <use href="#icon-github"></use>
+            </svg>
+        </a>
+    </div>
+</footer>

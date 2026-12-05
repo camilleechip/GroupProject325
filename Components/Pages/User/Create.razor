@@ -1,0 +1,89 @@
+@page "/users/create"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.ComponentModel.DataAnnotations
+@inject IDbContextFactory<LedgerContext> Factory
+@inject CurrentUserService CurrentUser
+@inject NavigationManager Nav
+
+<PageTitle>Register</PageTitle>
+<h1>Register</h1>
+<p>Choose a display name to finish setting up your account.</p>
+
+<EditForm Model="form" OnValidSubmit="SubmitAsync">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="error" />
+
+    <div class="field">
+        <label>Email</label>
+        <input value="@email" readonly />
+        <div class="hint">Taken from your sign-in account.</div>
+    </div>
+
+    <div class="field">
+        <label for="userName">User Name</label>
+        <InputText id="userName" @bind-Value="form.UserName" />
+        <ValidationMessage For="() => form.UserName" class="error" />
+    </div>
+
+    @if (error is not null)
+    {
+        <div class="error">@error</div>
+    }
+
+    <button type="submit" class="button">Register</button>
+</EditForm>
+
+@code {
+    private FormModel form = new();
+    private string? email;
+    private string? error;
+
+    // Only UserName is on the form; email, provider and subject
+    // come from the OAuth claims
+    private class FormModel
+    {
+        [Required, StringLength(100, MinimumLength = 1)]
+        [Display(Name = "User Name")]
+        public string UserName { get; set; } = "";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Already registered? Go to the existing account instead
+        // of making a duplicate
+        var existing = await CurrentUser.GetCurrentUserAsync();
+        if (existing is not null)
+        {
+            Nav.NavigateTo($"/users/{existing.Id}");
+            return;
+        }
+        email = await CurrentUser.GetEmailAsync();
+    }
+
+    private async Task SubmitAsync()
+    {
+        var (provider, subject) = await CurrentUser.GetOAuthIdentityAsync();
+        if (string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(provider) ||
+            string.IsNullOrWhiteSpace(subject))
+        {
+            error = "Your sign-in is missing required information.";
+            return;
+        }
+
+        var user = new User
+        {
+            UserName = form.UserName.Trim(),
+            Email = email,
+            OAuthProvider = provider,
+            OAuthSubject = subject,
+            Inventory = new UserInventory() // Every user has exactly one inventory
+        };
+
+        await using var db = await Factory.CreateDbContextAsync();
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        Nav.NavigateTo($"/users/{user.Id}");
+    }
+}
