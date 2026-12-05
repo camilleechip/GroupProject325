@@ -6,8 +6,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using GroupProject325.Services;
 using DnsClient.Protocol;
-// using MongoDB.Driver;
-// using MongoDB.Bson;
 
 // Load environment variables from .env file (if present)
 DotNetEnv.Env.Load();
