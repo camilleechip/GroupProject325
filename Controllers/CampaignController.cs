@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using GroupProject325.Data;
 using GroupProject325.Models;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace GroupProject325.Controllers;
 
@@ -48,15 +51,39 @@ public class CampaignController : Controller
     }
 
     // POST: /Campaign/Create
+    [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Title,Description,GameMaster,System")] Campaign campaign)
-    {
+    public async Task<IActionResult> Create(
+        [Bind("Title,Description,GameMaster,System")] Campaign campaign)
+    {  
         if (ModelState.IsValid)
         {
+            var claim = User.FindFirst(ClaimTypes.NameIdentifier);
+
+            if (claim == null)
+                return Challenge();
+
+            var user = await _context.Users.FirstOrDefaultAsync(u =>
+                u.OAuthProvider == claim.Issuer &&
+                u.OAuthSubject == claim.Value);
+
+            if (user == null)
+                return NotFound();
+
             campaign.CreatedAt = DateTime.UtcNow;
+
             _context.Campaigns.Add(campaign);
+
+            _context.CampaignMembers.Add(new CampaignMember
+            {
+                Campaign = campaign,
+                UserId = user.Id,
+                Role = CampaignRole.GM
+            });
+
             await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
 

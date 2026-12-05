@@ -213,6 +213,9 @@ namespace GroupProject325.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("UserInventoryId")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal?>("Value")
                         .HasColumnType("decimal(18,2)");
 
@@ -224,6 +227,8 @@ namespace GroupProject325.Migrations
                     b.HasIndex("CampaignInventoryId");
 
                     b.HasIndex("EncounterId");
+
+                    b.HasIndex("UserInventoryId");
 
                     b.ToTable("Items");
                 });
@@ -275,8 +280,8 @@ namespace GroupProject325.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("Quantity")
-                        .HasColumnType("decimal(18, 2)");
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("ResourceType")
                         .HasColumnType("INTEGER");
@@ -284,11 +289,16 @@ namespace GroupProject325.Migrations
                     b.Property<int>("TransactionType")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("UserInventoryId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CampaignId");
 
                     b.HasIndex("CharacterId");
+
+                    b.HasIndex("UserInventoryId");
 
                     b.ToTable("MinorItem");
                 });
@@ -436,6 +446,13 @@ namespace GroupProject325.Migrations
                         .WithMany("Items")
                         .HasForeignKey("EncounterId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("GroupProject325.Models.UserInventory", "UserInventory")
+                        .WithMany("Items")
+                        .HasForeignKey("UserInventoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("UserInventory");
                 });
 
             modelBuilder.Entity("GroupProject325.Models.ItemPropertyValue", b =>
@@ -474,9 +491,16 @@ namespace GroupProject325.Migrations
                         .WithMany()
                         .HasForeignKey("CharacterId");
 
+                    b.HasOne("GroupProject325.Models.UserInventory", "UserInventory")
+                        .WithMany("MinorItems")
+                        .HasForeignKey("UserInventoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Campaign");
 
                     b.Navigation("Character");
+
+                    b.Navigation("UserInventory");
                 });
 
             modelBuilder.Entity("GroupProject325.Models.PropertyOption", b =>
@@ -535,6 +559,13 @@ namespace GroupProject325.Migrations
                     b.Navigation("Inventory");
 
                     b.Navigation("Memberships");
+                });
+
+            modelBuilder.Entity("GroupProject325.Models.UserInventory", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("MinorItems");
                 });
 #pragma warning restore 612, 618
         }
