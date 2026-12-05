@@ -1,0 +1,12 @@
+.git
+.vs
+.vscode
+bin
+obj
+node_modules
+GroupProject325.Tests
+.env
+.env.*
+!.env.example
+*.db
+*.db-*

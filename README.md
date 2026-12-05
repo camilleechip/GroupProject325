@@ -1,5 +1,7 @@
 # GroupProject325
 
+https://tabletopledger.onrender.com/
+
 This is for our group project for CSE-325 .net Software Development  
 BYU-Idaho - 08 Oct 2026 - Prof Robert Kumar  
 Wednesday Evening Group - "Bolievers" (Believers)
@@ -72,3 +74,13 @@ Catalogue of all possible objects
 ## Views
 
 // What things look like
+
+## Running locally
+
+Docker is not required for local development. Install the .NET 10 SDK, configure the environment variables below, then run:
+
+```sh
+dotnet run
+```
+
+The app listens on `http://localhost:8080` by default. Set `PORT` to change the port.

@@ -6,27 +6,22 @@ using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using GroupProject325.Services;
-using MongoDB.Driver;
-using MongoDB.Bson;
+using DnsClient.Protocol;
 
 // Load environment variables from .env file (if present)
 DotNetEnv.Env.Load();
-
-// Setup MongoDB for shared database access
 var builder = WebApplication.CreateBuilder(args);
-var mongoUri = Environment.GetEnvironmentVariable("MONGODB_URI");
-var mongoDatabaseName = Environment.GetEnvironmentVariable("MONGODB_DATABASE");
+var dbDatabaseName = Environment.GetEnvironmentVariable("DB_DATABASE_NAME");
+var databaseUrl = Environment.GetEnvironmentVariable("POSTGRES_CONNECTION_STRING");
+
+// Render provides the listening port through PORT. Keep a useful default for local runs.
+var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<LiveNotifications>();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
-builder.Services.AddSingleton<IMongoClient>(new MongoClient(mongoUri));
-builder.Services.AddSingleton(serviceProvider =>
-{
-	var client = serviceProvider.GetRequiredService<IMongoClient>();
-	return client.GetDatabase(mongoDatabaseName);
-});
 
 // Replaces AddDbContext. Also registers a scoped LedgerContext, so remaining MVC controllers keep working.
 // Remove after finishing migration to mongo db
@@ -37,6 +32,9 @@ builder.Services.AddDbContextFactory<LedgerContext>(
 // Blazor services
 builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddCascadingAuthenticationState();
+
+builder.Services.AddDbContext<LedgerContext>(options =>
+{ options.UseNpgsql(databaseUrl); });
 
 // Auth Setup Options
 var googleClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
@@ -89,6 +87,8 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
+
+app.MapGet("/healthz", () => Results.Ok("Healthy")).AllowAnonymous();
 
 app.MapStaticAssets();
 

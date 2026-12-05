@@ -1,0 +1,22 @@
+# Exported from Render on 2026-12-05T17:11:39Z
+version: "1"
+services:
+- type: web
+  name: tabletopledger
+  runtime: docker
+  repo: https://github.com/camilleechip/GroupProject325
+  plan: free
+  envVars:
+  - key: POSTGRES_CONNECTION_STRING
+    sync: false
+  - key: DB_DATABASE_NAME
+    sync: false
+  - key: GOOGLE_CLIENT_SECRET
+    sync: false
+  - key: GOOGLE_CLIENT_ID
+    sync: false
+  region: oregon
+  healthCheckPath: /healthz
+  dockerContext: .
+  dockerfilePath: ./Dockerfile
+  autoDeployTrigger: 'off'
