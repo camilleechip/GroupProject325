@@ -26,6 +26,7 @@ builder.Services.AddSingleton(serviceProvider =>
 	var client = serviceProvider.GetRequiredService<IMongoClient>();
 	return client.GetDatabase(mongoDatabaseName);
 });
+builder.Services.AddSingleton<MongoService>();
 builder.Services.AddDbContext<LedgerContext>(options => // Remove after finishing migration to mongo db
 		options.UseSqlite(builder.Configuration.GetConnectionString("LedgerContext")));
 
