@@ -57,6 +57,23 @@ namespace GroupProject325.Migrations
                     b.ToTable("Campaigns");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.CampaignInventory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CampaignId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId")
+                        .IsUnique();
+
+                    b.ToTable("CampaignInventories");
+                });
+
             modelBuilder.Entity("GroupProject325.Models.CampaignMember", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -172,6 +189,9 @@ namespace GroupProject325.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("CampaignInventoryId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -193,6 +213,9 @@ namespace GroupProject325.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("UserInventoryId")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal?>("Value")
                         .HasColumnType("decimal(18,2)");
 
@@ -201,7 +224,11 @@ namespace GroupProject325.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CampaignInventoryId");
+
                     b.HasIndex("EncounterId");
+
+                    b.HasIndex("UserInventoryId");
 
                     b.ToTable("Items");
                 });
@@ -241,11 +268,11 @@ namespace GroupProject325.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("CampaignId")
-                        .HasColumnType("TEXT");
+                    b.Property<int?>("CampaignId")
+                        .HasColumnType("INTEGER");
 
-                    b.Property<string>("CharacterId")
-                        .HasColumnType("TEXT");
+                    b.Property<int?>("CharacterId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("DateRecorded")
                         .HasColumnType("TEXT");
@@ -262,7 +289,16 @@ namespace GroupProject325.Migrations
                     b.Property<int>("TransactionType")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("UserInventoryId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("CharacterId");
+
+                    b.HasIndex("UserInventoryId");
 
                     b.ToTable("MinorItem");
                 });
@@ -342,6 +378,17 @@ namespace GroupProject325.Migrations
                     b.ToTable("UserInventories");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.CampaignInventory", b =>
+                {
+                    b.HasOne("GroupProject325.Models.Campaign", "Campaign")
+                        .WithOne()
+                        .HasForeignKey("GroupProject325.Models.CampaignInventory", "CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+                });
+
             modelBuilder.Entity("GroupProject325.Models.CampaignMember", b =>
                 {
                     b.HasOne("GroupProject325.Models.Campaign", "Campaign")
@@ -391,10 +438,21 @@ namespace GroupProject325.Migrations
 
             modelBuilder.Entity("GroupProject325.Models.Item", b =>
                 {
+                    b.HasOne("GroupProject325.Models.CampaignInventory", null)
+                        .WithMany("Items")
+                        .HasForeignKey("CampaignInventoryId");
+
                     b.HasOne("GroupProject325.Models.Encounter", null)
                         .WithMany("Items")
                         .HasForeignKey("EncounterId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("GroupProject325.Models.UserInventory", "UserInventory")
+                        .WithMany("Items")
+                        .HasForeignKey("UserInventoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("UserInventory");
                 });
 
             modelBuilder.Entity("GroupProject325.Models.ItemPropertyValue", b =>
@@ -421,6 +479,28 @@ namespace GroupProject325.Migrations
                     b.Navigation("Item");
 
                     b.Navigation("PropertyOption");
+                });
+
+            modelBuilder.Entity("GroupProject325.Models.MinorItem", b =>
+                {
+                    b.HasOne("GroupProject325.Models.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId");
+
+                    b.HasOne("GroupProject325.Models.Character", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId");
+
+                    b.HasOne("GroupProject325.Models.UserInventory", "UserInventory")
+                        .WithMany("MinorItems")
+                        .HasForeignKey("UserInventoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Character");
+
+                    b.Navigation("UserInventory");
                 });
 
             modelBuilder.Entity("GroupProject325.Models.PropertyOption", b =>
@@ -450,6 +530,11 @@ namespace GroupProject325.Migrations
                     b.Navigation("Members");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.CampaignInventory", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("GroupProject325.Models.CustomProperty", b =>
                 {
                     b.Navigation("Options");
@@ -474,6 +559,13 @@ namespace GroupProject325.Migrations
                     b.Navigation("Inventory");
 
                     b.Navigation("Memberships");
+                });
+
+            modelBuilder.Entity("GroupProject325.Models.UserInventory", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("MinorItems");
                 });
 #pragma warning restore 612, 618
         }

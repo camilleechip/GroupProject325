@@ -29,5 +29,10 @@
         <input asp-for="Quantity" type="number" step="1" class="form-control" />
         <span asp-validation-for="Quantity" class="text-danger"></span>
     </div>
+    <a asp-controller="CampaignInventory"
+        asp-Action="Details"
+        asp-route-id="@ViewData["CampaignId"]">
+        Back to Campaign Inventory
+    </a>
     <button type="submit" class="btn btn-primary">Save</button>
 </form>

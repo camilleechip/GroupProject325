@@ -19,9 +19,20 @@ public class LedgerContext : DbContext
     public DbSet<CampaignMember> CampaignMembers => Set<CampaignMember>();
     public DbSet<UserInventory> UserInventories => Set<UserInventory>();
     public DbSet<Encounter> Encounters => Set<Encounter>();
+    public DbSet<CampaignInventory> CampaignInventories => Set<CampaignInventory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<UserInventory>()
+            .HasMany(i => i.Items)
+            .WithOne(i => i.UserInventory)
+            .HasForeignKey(i => i.UserInventoryId)
+            .OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<UserInventory>()
+            .HasMany(i => i.MinorItems)
+            .WithOne(i => i.UserInventory)
+            .HasForeignKey(i => i.UserInventoryId)
+            .OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ItemPropertyValue>()
             .HasOne(v => v.CustomProperty)
             .WithMany()
@@ -68,5 +79,15 @@ public class LedgerContext : DbContext
         // A user can only be in a campaign once.
         modelBuilder.Entity<CampaignMember>()
             .HasKey(m => new { m.UserId, m.CampaignId });
+        
+        modelBuilder.Entity<CampaignInventory>()
+            .HasOne(i => i.Campaign)
+            .WithOne()
+            .HasForeignKey<CampaignInventory>(i => i.CampaignId);
+
+        modelBuilder.Entity<CampaignInventory>()
+            .HasMany(i => i.Items)
+            .WithOne()
+            .HasForeignKey("CampaignInventoryId");
     }
 }
