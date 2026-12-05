@@ -81,3 +81,5 @@ app.MapControllers();
 app.MapRazorComponents<GroupProject325.Components.App>().AddInteractiveServerRenderMode();
 
 app.Run();
+
+public partial class Program { }
