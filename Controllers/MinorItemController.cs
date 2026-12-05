@@ -4,13 +4,14 @@ using Microsoft.EntityFrameworkCore;
 using GroupProject325.Authorization;
 using GroupProject325.Models;
 using GroupProject325.Data;
+using System.Security.Claims;
 
 namespace GroupProject325.Controllers;
 
 //items are listed on ledger page, no need for index
 //every action finishes by redirecting to ledger page
-// The permission checks are commented out until MinorItem.CampaignId is an int linked
 // to Campaign (see docs/ERD.md).
+[Authorize]
 public class MinorItemController : Controller
 {
     private readonly LedgerContext _context;
@@ -23,11 +24,9 @@ public class MinorItemController : Controller
     }
     //GET: MinorItems/Index
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public IActionResult Index()
     {
-        // if (!await HasPermissionAsync(campaignId, CampaignPermission.ViewPartyInventory)) return Forbid();
-        var minorItems = await _context.MinorItem.ToListAsync();
-        return View(minorItems);
+        return RedirectToAction("Index", "Inventory");
     }
 
     // GET: MinorItems/Details
@@ -45,31 +44,85 @@ public class MinorItemController : Controller
         {
             return NotFound();
         }
-        // if (!await HasPermissionAsync(minorItem.CampaignId, CampaignPermission.ViewPartyInventory)) return Forbid();
+        if (!await HasPermissionAsync(minorItem.CampaignId, CampaignPermission.ViewPartyInventory)) return Forbid();
 
         return View(minorItem);
     }
     // GET: MinorItems/Create
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create(int campaignId)
     {
-        // if (!await HasPermissionAsync(campaignId, CampaignPermission.AddItems)) return Forbid();
+        var campaign = await _context.Campaigns.FindAsync(campaignId);
+
+        if (campaign == null)
+        {
+            return NotFound();
+        }
+
+        if (!await HasPermissionAsync(campaignId, CampaignPermission.AddItems))
+        {
+            return Forbid();
+        }
+
+        ViewData["CampaignId"] = campaignId;
+
         return View();
     }
 
     // POST: MinorItems/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("CharacterId,ResourceType,Quantity,TransactionType,Description")] MinorItem minorItem)
+    public async Task<IActionResult> Create(int campaignId, [Bind("ResourceType,Quantity,TransactionType,Description")] MinorItem minorItem)
     {
-        // if (!await HasPermissionAsync(campaignId, CampaignPermission.AddItems)) return Forbid();
-        if (ModelState.IsValid)
+        var campaign = await _context.Campaigns.FindAsync(campaignId);
+
+        if (campaign == null)
         {
-            _context.MinorItem.Add(minorItem);
-            await _context.SaveChangesAsync();
-            return BackToLedger();
+            return NotFound();
         }
-        return View(minorItem);
+
+        if (!await HasPermissionAsync(campaignId, CampaignPermission.AddItems))
+        {
+            return Forbid();
+        }
+
+        ViewData["CampaignId"] = campaignId;
+        if (!ModelState.IsValid) return View(minorItem);
+
+        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (claim == null)
+        {
+            return Challenge();
+        }
+
+        var user = await _context.Users.FirstOrDefaultAsync(u =>
+            u.OAuthProvider == claim.Issuer &&
+            u.OAuthSubject == claim.Value);
+        if (user == null)
+        {
+            return Challenge();
+        }
+                var userInventory = await _context.UserInventories
+            .FirstOrDefaultAsync(i => i.UserId == user.Id);
+        
+        if (userInventory == null)
+        {
+            userInventory = new UserInventory
+            {
+                UserId = user.Id,
+            };
+
+            _context.UserInventories.Add(userInventory);
+        }
+
+        minorItem.UserInventoryId = userInventory.Id;
+        minorItem.CampaignId = campaignId;
+
+        _context.MinorItem.Add(minorItem);
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction("Details", "CampaignInventory",
+            new { id = campaignId });
     }
 
     // GET: MinorItems/Edit
@@ -86,7 +139,7 @@ public class MinorItemController : Controller
         {
             return NotFound();
         }
-        // if (!await HasPermissionAsync(minorItem.CampaignId, CampaignPermission.EditItems)) return Forbid();
+        if (!await HasPermissionAsync(minorItem.CampaignId, CampaignPermission.EditItems)) return Forbid();
         return View(minorItem);
     }
 
@@ -99,17 +152,15 @@ public class MinorItemController : Controller
         {
             return NotFound();
         }
-
-        if (ModelState.IsValid)
-        {
             var existingItem = await _context.MinorItem.FindAsync(id);
 
             if (existingItem == null)
             {
                 return NotFound();
             }
-            // if (!await HasPermissionAsync(existingItem.CampaignId, CampaignPermission.EditItems)) return Forbid();
-
+            if (!await HasPermissionAsync(existingItem.CampaignId, CampaignPermission.EditItems)) return Forbid();
+        if (ModelState.IsValid)
+        {
             existingItem.ResourceType = minorItem.ResourceType;
             existingItem.Quantity = minorItem.Quantity;
             existingItem.TransactionType = minorItem.TransactionType;
@@ -136,7 +187,7 @@ public class MinorItemController : Controller
         {
             return NotFound();
         }
-        // if (!await HasPermissionAsync(minorItem.CampaignId, CampaignPermission.DeleteItems)) return Forbid();
+        if (!await HasPermissionAsync(minorItem.CampaignId, CampaignPermission.DeleteItems)) return Forbid();
 
         return View(minorItem);
     }
@@ -150,7 +201,7 @@ public class MinorItemController : Controller
 
         if (minorItem != null)
         {
-            // if (!await HasPermissionAsync(minorItem.CampaignId, CampaignPermission.DeleteItems)) return Forbid();
+            if (!await HasPermissionAsync(minorItem.CampaignId, CampaignPermission.DeleteItems)) return Forbid();
             _context.MinorItem.Remove(minorItem);
             await _context.SaveChangesAsync();
         }
@@ -163,7 +214,7 @@ public class MinorItemController : Controller
         return RedirectToAction("Index", "Home");
     }
 
-    private async Task<bool> HasPermissionAsync(int campaignId, CampaignPermission permission)
+    private async Task<bool> HasPermissionAsync(int? campaignId, CampaignPermission permission)
     {
         var campaign = await _context.Campaigns.FindAsync(campaignId);
         if (campaign == null)
