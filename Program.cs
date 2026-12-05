@@ -5,30 +5,22 @@ using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using GroupProject325.Services;
-using MongoDB.Driver;
-using MongoDB.Bson;
+using DnsClient.Protocol;
+// using MongoDB.Driver;
+// using MongoDB.Bson;
 
 // Load environment variables from .env file (if present)
 DotNetEnv.Env.Load();
-
-// Setup MongoDB for shared database access
 var builder = WebApplication.CreateBuilder(args);
-var mongoUri = Environment.GetEnvironmentVariable("MONGODB_URI");
-var mongoDatabaseName = Environment.GetEnvironmentVariable("MONGODB_DATABASE");
+var dbDatabaseName = Environment.GetEnvironmentVariable("DB_DATABASE_NAME");
+var databaseUrl = Environment.GetEnvironmentVariable("POSTGRES_CONNECTION_STRING");
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<LiveNotifications>();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
-builder.Services.AddSingleton<IMongoClient>(new MongoClient(mongoUri));
-builder.Services.AddSingleton(serviceProvider =>
-{
-	var client = serviceProvider.GetRequiredService<IMongoClient>();
-	return client.GetDatabase(mongoDatabaseName);
-});
-builder.Services.AddSingleton<MongoService>();
-builder.Services.AddDbContext<LedgerContext>(options => // Remove after finishing migration to mongo db
-		options.UseSqlite(builder.Configuration.GetConnectionString("LedgerContext")));
+builder.Services.AddDbContext<LedgerContext>(options =>
+{ options.UseNpgsql(databaseUrl); });
 
 // Auth Setup Options
 var googleClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
