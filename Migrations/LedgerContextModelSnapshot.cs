@@ -57,6 +57,23 @@ namespace GroupProject325.Migrations
                     b.ToTable("Campaigns");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.CampaignInventory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CampaignId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId")
+                        .IsUnique();
+
+                    b.ToTable("CampaignInventories");
+                });
+
             modelBuilder.Entity("GroupProject325.Models.CampaignMember", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -172,6 +189,9 @@ namespace GroupProject325.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("CampaignInventoryId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -200,6 +220,8 @@ namespace GroupProject325.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CampaignInventoryId");
 
                     b.HasIndex("EncounterId");
 
@@ -241,11 +263,11 @@ namespace GroupProject325.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("CampaignId")
-                        .HasColumnType("TEXT");
+                    b.Property<int?>("CampaignId")
+                        .HasColumnType("INTEGER");
 
-                    b.Property<string>("CharacterId")
-                        .HasColumnType("TEXT");
+                    b.Property<int?>("CharacterId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("DateRecorded")
                         .HasColumnType("TEXT");
@@ -253,8 +275,8 @@ namespace GroupProject325.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("INTEGER");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<int>("ResourceType")
                         .HasColumnType("INTEGER");
@@ -263,6 +285,10 @@ namespace GroupProject325.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("CharacterId");
 
                     b.ToTable("MinorItem");
                 });
@@ -342,6 +368,17 @@ namespace GroupProject325.Migrations
                     b.ToTable("UserInventories");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.CampaignInventory", b =>
+                {
+                    b.HasOne("GroupProject325.Models.Campaign", "Campaign")
+                        .WithOne()
+                        .HasForeignKey("GroupProject325.Models.CampaignInventory", "CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+                });
+
             modelBuilder.Entity("GroupProject325.Models.CampaignMember", b =>
                 {
                     b.HasOne("GroupProject325.Models.Campaign", "Campaign")
@@ -391,6 +428,10 @@ namespace GroupProject325.Migrations
 
             modelBuilder.Entity("GroupProject325.Models.Item", b =>
                 {
+                    b.HasOne("GroupProject325.Models.CampaignInventory", null)
+                        .WithMany("Items")
+                        .HasForeignKey("CampaignInventoryId");
+
                     b.HasOne("GroupProject325.Models.Encounter", null)
                         .WithMany("Items")
                         .HasForeignKey("EncounterId")
@@ -423,6 +464,21 @@ namespace GroupProject325.Migrations
                     b.Navigation("PropertyOption");
                 });
 
+            modelBuilder.Entity("GroupProject325.Models.MinorItem", b =>
+                {
+                    b.HasOne("GroupProject325.Models.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId");
+
+                    b.HasOne("GroupProject325.Models.Character", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId");
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Character");
+                });
+
             modelBuilder.Entity("GroupProject325.Models.PropertyOption", b =>
                 {
                     b.HasOne("GroupProject325.Models.CustomProperty", "CustomProperty")
@@ -448,6 +504,11 @@ namespace GroupProject325.Migrations
             modelBuilder.Entity("GroupProject325.Models.Campaign", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("GroupProject325.Models.CampaignInventory", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("GroupProject325.Models.CustomProperty", b =>
