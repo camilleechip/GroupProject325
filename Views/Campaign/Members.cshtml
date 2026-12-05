@@ -1,0 +1,71 @@
+@model GroupProject325.Models.CampaignMembersViewModel
+@using GroupProject325.Models
+
+@{
+    ViewData["Title"] = "Campaign Members";
+    var isGm = ViewBag.IsGm == true;
+
+    // GM can't be added through the form, so hide it from the dropdown
+    var roleItems = Html.GetEnumSelectList<CampaignRole>()
+        .Where(i => i.Value != ((int)CampaignRole.GM).ToString());
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@Model.Campaign.Title &ndash; Members</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Campaigns</a>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var m in Model.Members)
+        {
+            <tr>
+                <td>@m.User?.UserName</td>
+                <td>@m.Role</td>
+                <td>
+                    @if (isGm && m.Role != CampaignRole.GM)
+                    {
+                        <form asp-action="RemoveMember" method="post" class="d-inline">
+                            <input type="hidden" name="campaignId" value="@Model.Campaign.Id" />
+                            <input type="hidden" name="userId" value="@m.UserId" />
+                            <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (isGm)
+{
+    <h4 class="mt-4">Add a member</h4>
+    <form asp-action="AddMember" method="post" class="row g-2 align-items-center">
+        <input type="hidden" name="campaignId" value="@Model.Campaign.Id" />
+        <div class="col-auto">
+            <input name="username" class="form-control" placeholder="Username" required />
+        </div>
+        <div class="col-auto">
+            <select name="role" class="form-select" asp-items="roleItems"></select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Add</button>
+        </div>
+    </form>
+}
