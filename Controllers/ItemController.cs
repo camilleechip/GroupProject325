@@ -173,7 +173,6 @@ public class ItemController : Controller
         return RedirectToAction("Details", "CampaignInventory",
             new { id = campaignInventory.CampaignId });
     }
-
     // POST: /Item/Delete/{id}
     // A GM correction ("this item shouldn't exist"), not an in-story action. See UseUp.
     [HttpPost]
@@ -190,6 +189,57 @@ public class ItemController : Controller
         return BackToLedger();
     }
 
+    // POST: /Item/DeleteItem/{id}
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteItem(Guid id)
+    {
+        var item = await _context.Items.FindAsync(id);
+
+        if (item == null)
+        {
+            return NotFound();
+        }
+
+        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
+
+        if (claim == null)
+        {
+            return Challenge();
+        }
+
+        var user = await _context.Users.FirstOrDefaultAsync(u =>
+            u.OAuthProvider == claim.Issuer &&
+            u.OAuthSubject == claim.Value);
+
+        if (user == null)
+        {
+            return NotFound();
+        }
+
+        var userInventory = await _context.UserInventories
+            .FirstOrDefaultAsync(i => i.UserId == user.Id);
+
+        if (userInventory == null || 
+            item.UserInventoryId != userInventory.Id)
+        {
+            return Forbid();
+        }
+        
+        var campaignInventory = await _context.CampaignInventories
+        .FirstOrDefaultAsync(ci => ci.Items.Any(i => i.Id == id));
+
+        if (campaignInventory == null)
+        {
+            return NotFound();
+        }
+
+        _context.Items.Remove(item);
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction("Details", "CampaignInventory", 
+        new { id = campaignInventory.CampaignId, section = "items" });
+    }
     // POST: /Item/UseUp/{id}
     // Drinking a potion, firing arrows. Removes the item when the stack hits 0.
     [HttpPost]
