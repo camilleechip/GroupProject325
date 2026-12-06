@@ -154,3 +154,23 @@ Some of the code adapted from my previous work has been proofread by AI after wr
   /* Several campaign <dd> items under one <dt> line up in column 2 */
   main dl.details dd + dd { grid-column: 2; }
 }
+
+/* .navbar .nav-link,
+.navbar .nav-link:visited {
+    color: #212529 !important;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link:focus {
+    color: #212529 !important;
+} */
+
+.site-nav ul li a.nav-link,
+.site-nav ul li a.nav-link:visited {
+    color: var(--header-text) !important;
+}
+
+.site-nav ul li a.nav-link:hover,
+.site-nav ul li a.nav-link:focus {
+    color: var(--color-accent) !important;
+}
