@@ -1,0 +1,65 @@
+@page "/characters"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject IDbContextFactory<LedgerContext> Factory
+@inject CurrentUserService CurrentUser
+@inject NavigationManager Nav
+
+<PageTitle>My Characters</PageTitle>
+<h1>My Characters</h1>
+
+<p><a href="/characters/create">New character</a></p>
+
+@if (characters is null)
+{
+    <p>Loading...</p>
+}
+else if (characters.Count == 0)
+{
+    <p>You don't have any characters yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in characters)
+            {
+                <tr>
+                    <td>@item.Name</td>
+                    <td>
+                        <a href="/characters/@item.Id">Details</a> |
+                        <a href="/characters/edit/@item.Id">Edit</a> |
+                        <a href="/characters/delete/@item.Id">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Character>? characters;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var current = await CurrentUser.GetCurrentUserAsync();
+        if (current is null)
+        {
+            Nav.NavigateTo("/users/create");
+            return;
+        }
+
+        await using var db = await Factory.CreateDbContextAsync();
+        characters = await db.Characters
+            .AsNoTracking()
+            .Where(c => c.UserId == current.Id)
+            .OrderBy(c => c.Name)
+            .ToListAsync();
+    }
+}

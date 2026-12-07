@@ -39,10 +39,18 @@ button.accept-policy {
   line-height: inherit;
 }
 
-.footer {
+/* .footer {
   position: absolute;
   bottom: 0;
   width: 100%;
   white-space: nowrap;
   line-height: 60px;
+} */
+
+.footer {
+  white-space: nowrap;
+}
+
+body > .container {
+  flex: 1 0 auto;
 }

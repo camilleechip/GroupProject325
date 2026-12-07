@@ -1,0 +1,17 @@
+@page "/me"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject CurrentUserService CurrentUser
+@inject NavigationManager Nav
+
+<p class="muted">Loading your account...</p>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await CurrentUser.GetCurrentUserAsync();
+
+        // No User row yet means they still need to register
+        Nav.NavigateTo(user is null ? "/users/create" : $"/users/{user.Id}");
+    }
+}

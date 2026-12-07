@@ -1,0 +1,65 @@
+@page "/users/delete/{Id:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject IDbContextFactory<LedgerContext> Factory
+@inject CurrentUserService CurrentUser
+@inject NavigationManager Nav
+
+<PageTitle>Delete Account</PageTitle>
+<h1>Delete Account</h1>
+
+@if (loading)
+{
+    <p class="muted">Loading...</p>
+}
+else if (user is null)
+{
+    <p class="error">You can only delete your own account.</p>
+}
+else
+{
+    <h3 class="error">Are you sure you want to delete your account?</h3>
+    <p>Your inventory will be deleted with it, and you will be signed out.</p>
+
+    <dl class="details">
+        <dt>User Name</dt>
+        <dd>@user.UserName</dd>
+
+        <dt>Email</dt>
+        <dd>@user.Email</dd>
+    </dl>
+
+    <button type="button" class="button button-danger" @onclick="DeleteAsync">Delete</button>
+    <a href="/users/@user.Id" class="button button-secondary">Cancel</a>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private User? user;
+    private bool loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var current = await CurrentUser.GetCurrentUserAsync();
+        user = current is not null && current.Id == Id ? current : null;
+        loading = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        var current = await CurrentUser.GetCurrentUserAsync();
+        if (current is null || current.Id != Id) return;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var toDelete = await db.Users.FindAsync(Id);
+        if (toDelete is null) return;
+
+        db.Users.Remove(toDelete);
+        await db.SaveChangesAsync();
+
+        // Full page load so the sign-out endpoint runs as a real
+        // HTTP request
+        Nav.NavigateTo("/account/logout", forceLoad: true);
+    }
+}

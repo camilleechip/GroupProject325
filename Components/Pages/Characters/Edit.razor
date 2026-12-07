@@ -1,0 +1,110 @@
+@page "/characters/edit/{Id:int}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.ComponentModel.DataAnnotations
+@inject IDbContextFactory<LedgerContext> Factory
+@inject CurrentUserService CurrentUser
+@inject NavigationManager Nav
+
+<PageTitle>Edit Character</PageTitle>
+<h1>Edit Character</h1>
+
+@if (loading)
+{
+    <p>Loading...</p>
+}
+else if (notFound)
+{
+    <p class="text-danger">Character not found.</p>
+}
+else if (!allowed)
+{
+    <p class="text-danger">You can only edit your own characters.</p>
+}
+else
+{
+    <EditForm Model="form" OnValidSubmit="SubmitAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger" />
+
+        <div class="form-group mb-3">
+            <label for="name" class="control-label">Name</label>
+            <InputText id="name" class="form-control" @bind-Value="form.Name" />
+            <ValidationMessage For="() => form.Name" class="text-danger" />
+        </div>
+
+        <div class="form-group mb-3">
+            <label for="description" class="control-label">Description</label>
+            <InputTextArea id="description" class="form-control" rows="5" @bind-Value="form.Description" />
+            <ValidationMessage For="() => form.Description" class="text-danger" />
+        </div>
+
+        @if (error is not null)
+        {
+            <div class="text-danger mb-3">@error</div>
+        }
+
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="/characters">Back to list</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private FormModel form = new();
+    private string? error;
+    private bool loading = true;
+    private bool notFound;
+    private bool allowed;
+
+    private class FormModel
+    {
+        [Required, StringLength(100, MinimumLength = 1)]
+        public string Name { get; set; } = "";
+
+        [StringLength(2000)]
+        public string? Description { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var character = await db.Characters.AsNoTracking().FirstOrDefaultAsync(c => c.Id == Id);
+
+        if (character is null)
+        {
+            notFound = true;
+        }
+        else
+        {
+            var current = await CurrentUser.GetCurrentUserAsync();
+            allowed = current is not null && character.UserId == current.Id;
+            if (allowed)
+            {
+                form.Name = character.Name;
+                form.Description = character.Description;
+            }
+        }
+        loading = false;
+    }
+
+    private async Task SubmitAsync()
+    {
+        // Re-check on submit; never trust page state alone
+        await using var db = await Factory.CreateDbContextAsync();
+        var existing = await db.Characters.FindAsync(Id);
+        if (existing is null) { error = "Character no longer exists."; return; }
+
+        var current = await CurrentUser.GetCurrentUserAsync();
+        if (current is null || existing.UserId != current.Id) { error = "Not allowed."; return; }
+
+        // Update the loaded row so UserId can't be overwritten
+        var description = form.Description?.Trim();
+        existing.Name = form.Name.Trim();
+        existing.Description = string.IsNullOrEmpty(description) ? null : description;
+
+        await db.SaveChangesAsync();
+        Nav.NavigateTo("/characters");
+    }
+}

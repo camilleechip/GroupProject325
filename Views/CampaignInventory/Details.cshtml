@@ -1,0 +1,137 @@
+@model GroupProject325.Models.CampaignInventoryView
+
+@{
+    ViewData["Title"] = "Campaign Inventory";
+    var section = ViewData["Section"] as string;
+}
+
+<h1>@Model.CampaignName - Party Inventory</h1>
+
+@if (section == "resources" || section == null)
+{
+<h2>Party Resources</h2>
+
+<dl class="row">
+    <dt class="col-sm-2">Gold</dt>
+    <dd class="col-sm-10">@Model.Gold</dd>
+    <dt class="col-sm-2">Silver</dt>
+    <dd class="col-sm-10">@Model.Silver</dd>
+    <dt class="col-sm-2">Copper</dt>
+    <dd class="col-sm-10">@Model.Copper</dd>
+</dl>
+}
+
+@if (section == "items" || section == null)
+{
+<h2>Shared Items</h2>
+
+@if (!Model.Items.Any())
+{
+    <p>No items in the party inventory.</p>
+}
+<table class="table">
+    <thead>
+        <tr>
+            <th>Item Name</th>
+            <th>Description</th>
+            <th>Quantity</th>
+            <th>Value</th>
+            <th>Weight</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Items)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@item.Description</td>
+                <td>@item.Quantity</td>
+                <td>@item.Value</td>
+                <td>@item.Weight</td>
+                <td>
+                    <a asp-controller="Item"
+                        asp-action="Edit"
+                        asp-route-id="@item.Id"
+                        class="btn btn-primary">Edit</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+}
+<hr />
+
+<h2>Personal Inventory</h2>
+@if (section == "resources" || section == null)
+{
+<h3>Personal Resources</h3>
+
+<dl class="row">
+    <dt class="col-sm-2">Gold</dt>
+    <dd class="col-sm-10">@Model.PersonalGold</dd>
+    <dt class="col-sm-2">Silver</dt>
+    <dd class="col-sm-10">@Model.PersonalSilver</dd>
+    <dt class="col-sm-2">Copper</dt>
+    <dd class="col-sm-10">@Model.PersonalCopper</dd>
+    <dt class="col-sm-2">Experience Points</dt>
+    <dd class="col-sm-10">@Model.XP</dd>
+</dl>
+}
+
+@if (section == "items" || section == null)
+{
+<h3>Personal Items</h3>
+
+@if (!Model.PersonalItems.Any())
+{
+    <p>No items in your personal inventory.</p>
+}
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Item Name</th>
+            <th>Description</th>
+            <th>Quantity</th>
+            <th>Value</th>
+            <th>Weight</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.PersonalItems)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@item.Description</td>
+                <td>@item.Quantity</td>
+                <td>@item.Value</td>
+                <td>@item.Weight</td>
+                <td>
+                    <a asp-controller="Item"
+                        asp-action="Edit"
+                        asp-route-id="@item.Id"
+                        class="btn btn-primary">Edit</a>
+                    <form asp-controller="Item"
+                        asp-action="DeleteItem"
+                        asp-route-id="@item.Id"
+                        method="post"
+                        class="d-inline"
+                        onsubmit="return confirm('Are you sure you want to delete this item?');">
+                        
+                        <button type="submit" class="btn btn-danger">
+                            Delete
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+}
+<a asp-controller="Campaign" 
+    asp-action="Details" 
+    asp-route-id="@Model.CampaignId">
+    Back to Campaign
+</a>

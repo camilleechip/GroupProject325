@@ -5,12 +5,14 @@ using GroupProject325.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace GroupProject325.Controllers;
 
 // Items are listed on the ledger page, so there is no Index action here.
 // Every action finishes by sending the user back to the ledger.
 // The permission checks are commented out until items belong to a campaign (see docs/ERD.md).
+[Authorize]
 public class ItemController : Controller
 {
     private readonly LedgerContext _context;
@@ -23,32 +25,112 @@ public class ItemController : Controller
     }
     
     // GET: /Item/Create
-    public IActionResult Create()
+    public async Task<IActionResult> Create(int campaignId)
     {
-        // if (!await HasPermissionAsync(campaignId, CampaignPermission.AddItems)) return Forbid();
-        return View();
+        var campaign = await _context.Campaigns.FindAsync(campaignId);
+
+        if (campaign ==null)
+        {
+            return NotFound();
+        }
+
+        if(!await HasPermissionAsync(campaignId, CampaignPermission.AddItems))
+        {
+            return Forbid();
+        }
+
+        ViewData["CampaignId"] = campaignId;
+        
+        return View();  
     }
 
     // POST: /Item/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Name,Description,Value,Weight,Quantity")] Item item)
+    public async Task<IActionResult> Create(int campaignId, [Bind("Name,Description,Value,Weight,Quantity")] Item item)
     {
-        // if (!await HasPermissionAsync(campaignId, CampaignPermission.AddItems)) return Forbid();
-        // TODO: place the item in the party inventory once inventories exist
-        if (!ModelState.IsValid) return View(item);
+        var campaign = await _context.Campaigns.FindAsync(campaignId);
 
-        _context.Items.Add(item);
+        if (campaign == null)
+        {
+            return NotFound();
+        }
+
+        if (!await HasPermissionAsync(campaignId, CampaignPermission.AddItems))
+        {
+            return Forbid();
+        }
+
+        ViewData["CampaignId"] = campaignId;
+
+        if (!ModelState.IsValid) return View(item);
+        
+        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (claim == null)
+        {
+            return Challenge();
+        }
+        var user = await _context.Users.FirstOrDefaultAsync(u =>
+            u.OAuthProvider == claim.Issuer &&
+            u.OAuthSubject == claim.Value);
+        if (user == null)
+        {
+            return NotFound();
+        }
+        var userInventory = await _context.UserInventories
+            .FirstOrDefaultAsync(i => i.UserId == user.Id);
+        
+        if (userInventory == null)
+        {
+            userInventory = new UserInventory
+            {
+                UserId = user.Id,
+            };
+
+            _context.UserInventories.Add(userInventory);
+        }
+        
+        var campaignInventory = await _context.CampaignInventories
+            .Include(ci => ci.Items)
+            .FirstOrDefaultAsync(ci => ci.CampaignId == campaignId);
+
+        if (campaignInventory == null)
+        {
+            campaignInventory = new CampaignInventory
+            {
+                CampaignId = campaignId,
+                Campaign = campaign
+            };
+            _context.CampaignInventories.Add(campaignInventory);
+        }
+        item.UserInventoryId = userInventory.Id;
+        campaignInventory.Items.Add(item);
         await _context.SaveChangesAsync();
-        return BackToLedger();
+        return RedirectToAction("Details", "CampaignInventory", new { id = campaignId });
     }
 
     // GET: /Item/Edit/{id}
     public async Task<IActionResult> Edit(Guid id)
     {
         var item = await _context.Items.FindAsync(id);
-        if (item == null) return NotFound();
-        // if (!await HasPermissionAsync(item.CampaignId, CampaignPermission.EditItems)) return Forbid();
+        if (item == null) 
+        return NotFound();
+
+        var campaignInventory = await _context.CampaignInventories
+            .FirstOrDefaultAsync(ci => ci.Items.Any(i => i.Id == id));
+
+        if (campaignInventory == null)
+        {
+            return NotFound();
+        }
+
+        if (!await HasPermissionAsync(campaignInventory.CampaignId, CampaignPermission.EditItems))
+        {
+            return Forbid();
+        }
+
+        ViewData["CampaignId"] = campaignInventory.CampaignId;
+
         return View(item);
     }
 
@@ -57,14 +139,29 @@ public class ItemController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, [Bind("Name,Description,Value,Weight,Quantity")] Item form)
     {
-        if (!ModelState.IsValid) return View(form);
 
-        // Copy onto the stored item instead of saving the form object, so fields
-        // that aren't on the form (Id, CreatedAt) can't be overwritten.
         var item = await _context.Items.FindAsync(id);
         if (item == null) return NotFound();
-        // if (!await HasPermissionAsync(item.CampaignId, CampaignPermission.EditItems)) return Forbid();
 
+        var campaignInventory = await _context.CampaignInventories
+            .FirstOrDefaultAsync(ci => ci.Items.Any(i => i.Id == id));
+
+        if (campaignInventory == null)
+        {
+            return NotFound();
+        }
+
+        if (!await HasPermissionAsync(campaignInventory.CampaignId, CampaignPermission.EditItems))
+        {
+            return Forbid();
+        }
+
+        ViewData["CampaignId"] = campaignInventory.CampaignId;
+        if (!ModelState.IsValid)
+        {
+            form.Id = id;
+            return View(form);
+        }
         item.Name = form.Name;
         item.Description = form.Description;
         item.Value = form.Value;
@@ -73,9 +170,9 @@ public class ItemController : Controller
         item.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
-        return BackToLedger();
+        return RedirectToAction("Details", "CampaignInventory",
+            new { id = campaignInventory.CampaignId });
     }
-
     // POST: /Item/Delete/{id}
     // A GM correction ("this item shouldn't exist"), not an in-story action. See UseUp.
     [HttpPost]
@@ -84,7 +181,7 @@ public class ItemController : Controller
     {
         var item = await _context.Items.FindAsync(id);
         if (item == null) return NotFound();
-        // if (!await HasPermissionAsync(item.CampaignId, CampaignPermission.DeleteItems)) return Forbid();
+        if (!await HasItemPermissionAsync(id, CampaignPermission.DeleteItems)) return Forbid();
 
         // The item's property values are cascade-deleted with it.
         _context.Items.Remove(item);
@@ -92,6 +189,57 @@ public class ItemController : Controller
         return BackToLedger();
     }
 
+    // POST: /Item/DeleteItem/{id}
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteItem(Guid id)
+    {
+        var item = await _context.Items.FindAsync(id);
+
+        if (item == null)
+        {
+            return NotFound();
+        }
+
+        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
+
+        if (claim == null)
+        {
+            return Challenge();
+        }
+
+        var user = await _context.Users.FirstOrDefaultAsync(u =>
+            u.OAuthProvider == claim.Issuer &&
+            u.OAuthSubject == claim.Value);
+
+        if (user == null)
+        {
+            return NotFound();
+        }
+
+        var userInventory = await _context.UserInventories
+            .FirstOrDefaultAsync(i => i.UserId == user.Id);
+
+        if (userInventory == null || 
+            item.UserInventoryId != userInventory.Id)
+        {
+            return Forbid();
+        }
+        
+        var campaignInventory = await _context.CampaignInventories
+        .FirstOrDefaultAsync(ci => ci.Items.Any(i => i.Id == id));
+
+        if (campaignInventory == null)
+        {
+            return NotFound();
+        }
+
+        _context.Items.Remove(item);
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction("Details", "CampaignInventory", 
+        new { id = campaignInventory.CampaignId, section = "items" });
+    }
     // POST: /Item/UseUp/{id}
     // Drinking a potion, firing arrows. Removes the item when the stack hits 0.
     [HttpPost]
@@ -100,7 +248,7 @@ public class ItemController : Controller
     {
         var item = await _context.Items.FindAsync(id);
         if (item == null) return NotFound();
-        // if (!await HasPermissionAsync(item.CampaignId, CampaignPermission.UseItems)) return Forbid();
+        if (!await HasItemPermissionAsync(id, CampaignPermission.UseItems)) return Forbid();
 
         if (amount <= 0 || amount > item.Quantity)
         {
@@ -132,7 +280,16 @@ public class ItemController : Controller
             .Include(i => i.PropertyValues)
             .FirstOrDefaultAsync(i => i.Id == id);
         if (item == null) return NotFound();
-        // if (!await HasPermissionAsync(item.CampaignId, CampaignPermission.UseItems)) return Forbid();
+        if (!await HasItemPermissionAsync(id, CampaignPermission.UseItems)) return Forbid();
+        
+        var campaignInventory = await _context.CampaignInventories
+            .Include(ci => ci.Items)
+            .FirstOrDefaultAsync(ci => ci.Items.Any(i => i.Id == id));
+
+        if (campaignInventory == null)
+        {
+            return NotFound();
+        }
 
         // Splitting the whole stack (or more) isn't a split; at least 1 must stay behind.
         if (amount <= 0 || amount >= item.Quantity)
@@ -147,6 +304,7 @@ public class ItemController : Controller
             Value = item.Value,
             Weight = item.Weight,
             Quantity = amount,
+            UserInventoryId = item.UserInventoryId,
         };
 
         // New ItemPropertyValue rows, not the same objects: each row can only belong to one item.
@@ -163,7 +321,7 @@ public class ItemController : Controller
         item.Quantity -= amount;
         item.UpdatedAt = DateTime.UtcNow;
 
-        _context.Items.Add(newStack);
+        campaignInventory.Items.Add(newStack);
         await _context.SaveChangesAsync();
         return BackToLedger();
     }
@@ -181,7 +339,7 @@ public class ItemController : Controller
             .Include(i => i.PropertyValues)
             .FirstOrDefaultAsync(i => i.Id == itemId);
         if (item == null) return NotFound();
-        // if (!await HasPermissionAsync(item.CampaignId, CampaignPermission.EditItems)) return Forbid();
+        if (!await HasItemPermissionAsync(itemId, CampaignPermission.EditItems)) return Forbid();
 
         var property = await _context.CustomProperties
             .Include(p => p.Options)
@@ -258,7 +416,7 @@ public class ItemController : Controller
             .Include(i => i.PropertyValues)
             .FirstOrDefaultAsync(i => i.Id == itemId);
         if (item == null) return NotFound();
-        // if (!await HasPermissionAsync(item.CampaignId, CampaignPermission.EditItems)) return Forbid();
+        if (!await HasItemPermissionAsync(itemId, CampaignPermission.EditItems)) return Forbid();
 
         var values = item.PropertyValues.Where(v => v.CustomPropertyId == customPropertyId).ToList();
         if (values.Count == 0) return NotFound();
@@ -276,8 +434,21 @@ public class ItemController : Controller
     {
         var campaign = await _context.Campaigns.FindAsync(campaignId);
         if (campaign == null) return false;
+
         var result = await _authorization.AuthorizeAsync(User, campaign, new CampaignPermissionRequirement(permission));
         return result.Succeeded;
+    }
+    private async Task<bool> HasItemPermissionAsync(Guid itemId, CampaignPermission permission)
+    {
+        var campaignInventory = await _context.CampaignInventories
+            .FirstOrDefaultAsync(ci => ci.Items.Any(i => i.Id == itemId));
+
+        if (campaignInventory == null)
+        {
+            return false;
+        }
+
+        return await HasPermissionAsync(campaignInventory.CampaignId, permission);
     }
 
     // There's no ledger page yet, so go home for now. Change this when it exists.
