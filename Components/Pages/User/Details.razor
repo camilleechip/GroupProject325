@@ -2,7 +2,7 @@
 @rendermode InteractiveServer
 @attribute [Authorize]
 @inject IDbContextFactory<LedgerContext> Factory
-@inject CurrentUserService CurrentUser
+@inject UserService CurrentUser
 
 <PageTitle>User Details</PageTitle>
 <h1>User Details</h1>
@@ -64,6 +64,14 @@ else
             }
         </dl>
 
+        <p>
+            @if (isSelf)
+            {
+                <a href="/users/edit/@user.Id" class="button">Edit</a>
+            }
+            @* <a href="/users" class="button button-secondary">Users List</a> *@
+        </p>
+
         <h4>Characters</h4>
         @if (user.Characters.Count == 0)
         {
@@ -84,13 +92,6 @@ else
             <p><a href="/characters/create" class="button">New character</a></p>
         }
 
-        <p>
-            @if (isSelf)
-            {
-                <a href="/users/edit/@user.Id" class="button">Edit</a>
-            }
-            <a href="/users" class="button button-secondary">Back to List</a>
-        </p>
     }
 
 @code {

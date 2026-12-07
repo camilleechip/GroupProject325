@@ -10,15 +10,9 @@ namespace GroupProject325.Authorization;
 /// A GM can do anything in their campaign. A Member can only do what the campaign's
 /// MemberPermissions allow.
 /// </summary>
-public class CampaignPermissionHandler : AuthorizationHandler<CampaignPermissionRequirement, Campaign>
+public class CampaignPermissionHandler(IDbContextFactory<LedgerContext> factory)
+    : AuthorizationHandler<CampaignPermissionRequirement, Campaign>
 {
-    private readonly LedgerContext _context;
-
-    public CampaignPermissionHandler(LedgerContext context)
-    {
-        _context = context;
-    }
-
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context,
         CampaignPermissionRequirement requirement,
@@ -30,7 +24,8 @@ public class CampaignPermissionHandler : AuthorizationHandler<CampaignPermission
             return;
         }
 
-        var member = await _context.CampaignMembers.FirstOrDefaultAsync(m =>
+        await using var db = await factory.CreateDbContextAsync();
+        var member = await db.CampaignMembers.AsNoTracking().FirstOrDefaultAsync(m =>
             m.CampaignId == campaign.Id &&
             m.User!.OAuthProvider == claim.Issuer &&
             m.User.OAuthSubject == claim.Value);

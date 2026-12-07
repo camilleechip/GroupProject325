@@ -1,0 +1,51 @@
+<div class="row">
+    <div class="col-md-6">
+        <EditForm Model="Model" OnValidSubmit="OnValidSubmit">
+            <DataAnnotationsValidator />
+
+            @if (!string.IsNullOrEmpty(Error))
+            {
+                <div class="alert alert-danger mb-3">@Error</div>
+            }
+
+            <div class="mb-3">
+                <label for="title" class="form-label">Campaign Title *</label>
+                <InputText id="title" class="form-control" placeholder="e.g. Curse of Strahd"
+                           @bind-Value="Model.Title" />
+                <ValidationMessage For="() => Model.Title" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label for="gm" class="form-label">Game Master (GM) *</label>
+                <InputText id="gm" class="form-control" placeholder="e.g. DungeonMasterDrew"
+                           @bind-Value="Model.GameMaster" />
+                <ValidationMessage For="() => Model.GameMaster" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label for="system" class="form-label">TTRPG System</label>
+                <InputText id="system" class="form-control" placeholder="e.g. D&D 5e, Pathfinder 2e, System-Agnostic"
+                           @bind-Value="Model.System" />
+                <ValidationMessage For="() => Model.System" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label for="description" class="form-label">Description</label>
+                <InputTextArea id="description" class="form-control" rows="4"
+                               placeholder="Brief summary, backstory, or house rules..." @bind-Value="Model.Description" />
+                <ValidationMessage For="() => Model.Description" class="text-danger" />
+            </div>
+
+            <button type="submit" class="btn btn-primary" disabled="@Saving">@SubmitText</button>
+            <a href="/campaigns" class="btn btn-secondary ms-2">Back to Campaigns</a>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Model { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback OnValidSubmit { get; set; }
+    [Parameter] public string SubmitText { get; set; } = "Save";
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool Saving { get; set; }
+}

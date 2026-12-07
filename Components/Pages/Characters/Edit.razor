@@ -3,7 +3,7 @@
 @attribute [Authorize]
 @using System.ComponentModel.DataAnnotations
 @inject IDbContextFactory<LedgerContext> Factory
-@inject CurrentUserService CurrentUser
+@inject UserService CurrentUser
 @inject NavigationManager Nav
 
 <PageTitle>Edit Character</PageTitle>
