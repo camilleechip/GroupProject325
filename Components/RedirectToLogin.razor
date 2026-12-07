@@ -1,0 +1,10 @@
+@inject NavigationManager Nav
+
+@code {
+    // Full page load: the login page is an MVC action.
+    protected override void OnInitialized()
+    {
+        var returnUrl = "/" + Nav.ToBaseRelativePath(Nav.Uri);
+        Nav.NavigateTo($"/Account/Login?returnUrl={Uri.EscapeDataString(returnUrl)}", forceLoad: true);
+    }
+}

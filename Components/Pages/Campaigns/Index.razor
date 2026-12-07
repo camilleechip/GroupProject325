@@ -1,0 +1,91 @@
+@page "/campaigns"
+@rendermode InteractiveServer
+@inject CampaignService Campaigns
+@inject UserService Users
+
+<PageTitle>All Campaigns</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>All Campaigns</h2>
+    <AuthorizeView>
+        <a href="/campaigns/create" class="btn btn-primary">Create New Campaign</a>
+    </AuthorizeView>
+</div>
+
+<p class="text-muted">Explore and manage all tabletop campaigns in your ledger.</p>
+
+@if (campaigns is null)
+{
+    <p>Loading...</p>
+}
+else if (campaigns.Count == 0)
+{
+    <div class="alert alert-info">
+        No campaigns found. Log in and click "Create New Campaign" to get started!
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Game Master (GM)</th>
+                    <th>System</th>
+                    <th>Description</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var campaign in campaigns)
+                {
+                    <tr>
+                        <td><strong>@campaign.Title</strong></td>
+                        <td>@campaign.GameMaster</td>
+                        <td><span class="badge bg-secondary">@campaign.System</span></td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(campaign.Description))
+                            {
+                                @(campaign.Description.Length > 80 ? campaign.Description[..80] + "..." : campaign.Description)
+                            }
+                            else
+                            {
+                                <span class="text-muted">None</span>
+                            }
+                        </td>
+                        <td>@campaign.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</td>
+                        <td>
+                            <a href="/campaigns/@campaign.Id">Details</a>
+                            <AuthorizeView>
+                                | <a href="/campaigns/@campaign.Id/members">Members</a>
+                            </AuthorizeView>
+                            @if (gmIds.Contains(campaign.Id))
+                            {
+                                <text> | <a href="/campaigns/@campaign.Id/edit">Edit</a>
+                                    | <a href="/campaigns/@campaign.Id/delete">Delete</a></text>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+@code {
+    private List<Campaign>? campaigns;
+    private HashSet<int> gmIds = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        campaigns = await Campaigns.GetAllAsync();
+
+        var me = await Users.GetCurrentUserAsync();
+        if (me != null)
+        {
+            gmIds = await Campaigns.GetGmCampaignIdsAsync(me.Id);
+        }
+    }
+}

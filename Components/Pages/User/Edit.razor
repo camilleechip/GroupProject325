@@ -3,7 +3,7 @@
 @attribute [Authorize]
 @using System.ComponentModel.DataAnnotations
 @inject IDbContextFactory<LedgerContext> Factory
-@inject CurrentUserService CurrentUser
+@inject UserService CurrentUser
 @inject NavigationManager Nav
 
 <PageTitle>Edit Profile</PageTitle>
@@ -40,7 +40,7 @@ else
         }
 
         <button type="submit" class="button">Save</button>
-        <a href="/users" class="button button-secondary">Cancel</a>
+        <a href="/users/@Id" class="button button-secondary">Cancel</a>
     </EditForm>
 }
 
@@ -94,6 +94,6 @@ else
             error = "This profile was changed elsewhere. Please reload and try again.";
             return;
         }
-        Nav.NavigateTo("/users");
+        Nav.NavigateTo($"/users/{Id}");
     }
 }

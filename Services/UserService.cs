@@ -6,7 +6,7 @@ using GroupProject325.Models;
 
 namespace GroupProject325.Services;
 
-public class CurrentUserService(
+public class UserService(
     AuthenticationStateProvider authProvider,
     IDbContextFactory<LedgerContext> factory)
 {
