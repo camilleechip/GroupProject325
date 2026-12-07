@@ -275,8 +275,6 @@ public class EncounterController : LedgerControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApplyRewards(Guid id)
     {
-        // TODO: permission check, only the GM can apply rewards
-
         // Find the encounter, and load its items and its campaign too,
         // because the rewards are going from the encounter to the campaign
         var encounter = await _context.Encounters
@@ -286,6 +284,10 @@ public class EncounterController : LedgerControllerBase
 
         // If no encounter has that id, show a 404 not found page
         if (encounter == null) return NotFound();
+
+        // Only this campaign's GM can hand out its rewards.
+        // (This comes after loading the encounter, because we need it to know which campaign it's in.)
+        if (!await IsGmAsync(encounter.CampaignId)) return NotGm();
 
         // Rewards can only be given out once.
         // If they were already applied, stop here so nothing is given twice.
@@ -299,19 +301,75 @@ public class EncounterController : LedgerControllerBase
             return RedirectToAction("Details", new { id });
         }
 
-        // Give the gold and xp to the campaign.
-        // TODO: Campaign doesn't have Gold or Experience yet. Once it does, remove the // on these:
-        // encounter.Campaign.Gold += encounter.GoldReward;
-        // encounter.Campaign.Experience += encounter.XpReward;
+        // Campaign inventory page adds up every Gold MinorItem row for a campaign,
+        // so adding one row here makes the reward show up in the party's gold.
+        // UserInventoryId is left empty because the gold belongs to the whole party, not one person.
+        // MinorItem quantity has to be at least 1, so skip this if there's no gold reward.
+        if (encounter.GoldReward > 0)
+        {
+            _context.MinorItem.Add(new MinorItem
+            {
+                CampaignId = encounter.CampaignId,
+                ResourceType = ResourceType.Gold,
+                TransactionType = TransactionType.Add,
+                Quantity = encounter.GoldReward,
+                // The description doubles as a history record of where the gold came from
+                Description = $"Encounter reward: {encounter.Title}"
+            });
+        }
 
-        // Move the reward items into the campaign's shared (party) inventory.
-        // TODO: once a party/campaign inventory exists, link each item to it, for example:
-        // foreach (var item in encounter.Items)
-        // {
-        //     item.CampaignInventoryId = encounter.Campaign.InventoryId;
-        // }
+        // XP is personal (it's counted per person's inventory),
+        // so every player in the campaign gets their own XP row.
+        if (encounter.XpReward > 0)
+        {
+            // Find the user ids of every player in this campaign (Members only, not the GM)
+            var playerIds = await _context.CampaignMembers
+                .Where(m => m.CampaignId == encounter.CampaignId && m.Role == CampaignRole.Member)
+                .Select(m => m.UserId)
+                .ToListAsync();
 
-        // TODO: once the transaction table exists, record this, like "GM awarded 50 gold"
+            // Load those players' personal inventories.
+            // Every user gets one when they register, so each player should have one.
+            var playerInventories = await _context.UserInventories
+                .Where(i => playerIds.Contains(i.UserId))
+                .ToListAsync();
+
+            // Give each player their own XP row
+            foreach (var inventory in playerInventories)
+            {
+                _context.MinorItem.Add(new MinorItem
+                {
+                    CampaignId = encounter.CampaignId,
+                    UserInventoryId = inventory.Id,
+                    ResourceType = ResourceType.XP,
+                    TransactionType = TransactionType.Add,
+                    Quantity = encounter.XpReward,
+                    Description = $"Encounter reward: {encounter.Title}"
+                });
+            }
+        }
+
+        // Find this campaign's shared (party) inventory
+        var campaignInventory = await _context.CampaignInventories
+            .FirstOrDefaultAsync(ci => ci.CampaignId == encounter.CampaignId);
+
+        // If the campaign doesn't have one yet, make it (same as Camille's ItemController does)
+        if (campaignInventory == null)
+        {
+            campaignInventory = new CampaignInventory
+            {
+                CampaignId = encounter.CampaignId,
+                Campaign = encounter.Campaign
+            };
+            _context.CampaignInventories.Add(campaignInventory);
+        }
+
+        // Put each reward item into the party inventory.
+        // EF Core fills in the hidden CampaignInventoryId link for us when we save.
+        foreach (var item in encounter.Items)
+        {
+            campaignInventory.Items.Add(item);
+        }
 
         // Lock the encounter so the same rewards can never be given out again
         encounter.RewardsApplied = true;
@@ -319,7 +377,7 @@ public class EncounterController : LedgerControllerBase
         // Record when it was last changed (this is when the rewards were given)
         encounter.UpdatedAt = DateTime.UtcNow;
 
-        // Save everything at once: the lock now, plus the gold, xp, and items once those TODOs are done.
+        // Save everything at once: the lock, the gold, the xp, and the items.
         // If anything fails, nothing is saved, so the campaign and encounter can't get out of sync.
         await _context.SaveChangesAsync();
 
