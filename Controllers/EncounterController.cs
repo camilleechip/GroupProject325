@@ -196,8 +196,6 @@ public class EncounterController : LedgerControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddItem(Guid encounterId, [Bind("Name,Description,Value,Weight,Quantity")] Item item)
     {
-        // TODO: permission check, only the GM can add items to encounters
-
         // Find the encounter, and load its current items too
         var encounter = await _context.Encounters
             .Include(e => e.Items)
@@ -205,6 +203,9 @@ public class EncounterController : LedgerControllerBase
 
         // If no encounter has that id, show a 404 not found page
         if (encounter == null) return NotFound();
+
+        // Only this campaign's GM can do this
+        if (!await IsGmAsync(encounter.CampaignId)) return NotGm();
 
         // Items can't be added after the rewards were given out,
         // because the campaign already received this encounter's items
@@ -239,8 +240,6 @@ public class EncounterController : LedgerControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
-        // TODO: permission check, only the GM can delete encounters
-
         // Find the encounter, and load its items too so they can be deleted with it
         var encounter = await _context.Encounters
             .Include(e => e.Items)
@@ -248,6 +247,9 @@ public class EncounterController : LedgerControllerBase
 
         // If no encounter has that id, show a 404 not found page
         if (encounter == null) return NotFound();
+
+        // Only this campaign's GM can do this
+        if (!await IsGmAsync(encounter.CampaignId)) return NotGm();
 
         // Can't delete after the rewards were given out.
         // The campaign already got the gold, xp, and items, so deleting this
