@@ -91,7 +91,7 @@ public class EncounterController : LedgerControllerBase
         var user = await GetCurrentUserAsync();
 
         // Logged in with Google but never registered? Send them to the register page first
-        if (user == null) return RedirectToAction("Create", "Users");
+        if (user == null) return Redirect("/users/create");
 
         // The campaign comes from the form, so double-check this user really is its GM
         if (!await IsGmAsync(encounter.CampaignId)) return NotGm();
