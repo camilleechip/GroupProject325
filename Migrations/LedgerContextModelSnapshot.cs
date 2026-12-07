@@ -172,8 +172,8 @@ namespace GroupProject325.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
-                    b.Property<int>("GoldReward")
-                        .HasColumnType("INTEGER");
+                    b.Property<decimal>("GoldReward")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<bool>("RewardsApplied")
                         .HasColumnType("boolean");
