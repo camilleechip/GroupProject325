@@ -3,24 +3,28 @@ using GroupProject325.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+// Gives us [Authorize], which makes users log in before using these pages
+using Microsoft.AspNetCore.Authorization;
+
+// Lets us build dropdown lists (SelectList)
+using Microsoft.AspNetCore.Mvc.Rendering;
+
 namespace GroupProject325.Controllers;
 
 // Handles creating encounters and giving their rewards to the campaign
 // The GM makes an encounter, adds items to it, then applies it.
 // Once applied, items can't be changed and the encounter can't be deleted or applied again.
 // The GM can still fix the gold and xp, and only the difference goes to the campaign.
-public class EncounterController : Controller
+
+// [Authorize] = you must be logged in to use any encounter page
+[Authorize]
+public class EncounterController : LedgerControllerBase
 {
-    // Our connection to the database, set once in the constructor
-    private readonly LedgerContext _context;
-
-    // ASP.NET passes in the database for us
-    public EncounterController(LedgerContext context)
+    // ASP.NET passes in the database, and we hand it to LedgerControllerBase,
+    // which stores it as _context and gives us GetCurrentUserAsync()
+    public EncounterController(LedgerContext context) : base(context)
     {
-        // Save it so every action in this class can use it
-        _context = context;
     }
-
     // GET: /Encounter
     // Shows a list of all the encounters
     public async Task<IActionResult> Index()
@@ -57,10 +61,21 @@ public class EncounterController : Controller
     }
 
     // GET: /Encounter/Create
-    // Shows the empty form for making a new encounter
-    public IActionResult Create()
+    // Shows the empty form, with a dropdown of campaigns you're the GM of
+    public async Task<IActionResult> Create()
     {
-        // TODO: permission check, only the GM can create encounters
+        // Get the campaigns this user is the GM of
+        var campaigns = await GetGmCampaignsAsync();
+
+        // Can't make an encounter without a campaign to put it in
+        if (campaigns.Count == 0)
+        {
+            TempData["Error"] = "You need to be the GM of a campaign before you can create encounters.";
+            return RedirectToAction("Index");
+        }
+
+        // Fill the dropdown: show each campaign's Title, but send its Id
+        ViewBag.CampaignId = new SelectList(campaigns, "Id", "Title");
 
         // Show the blank Create page
         return View();
@@ -72,21 +87,32 @@ public class EncounterController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Title,Description,GoldReward,XpReward,CampaignId")] Encounter encounter)
     {
-        // TODO: permission check, only the GM can create encounters
-        // TODO: once login works, set CampaignId and CreatedByUserId from the
-        // logged in user instead of the form, and remove CampaignId from [Bind]
+        // Who is logged in?
+        var user = await GetCurrentUserAsync();
+
+        // Logged in with Google but never registered? Send them to the register page first
+        if (user == null) return Redirect("/users/create");
+
+        // The campaign comes from the form, so double-check this user really is its GM
+        if (!await IsGmAsync(encounter.CampaignId)) return NotGm();
 
         // Check the rules on the model ([Required], [Range], etc.)
-        // If something is wrong, show the form again with the error messages
-        if (!ModelState.IsValid) return View(encounter);
+        if (!ModelState.IsValid)
+        {
+            // The dropdown needs filling again when the form is shown a second time,
+            // and the last number keeps their chosen campaign selected
+            ViewBag.CampaignId = new SelectList(await GetGmCampaignsAsync(), "Id", "Title", encounter.CampaignId);
+            return View(encounter);
+        }
 
-        // Add the new encounter to the database
+        // The GM who made this encounter is whoever is logged in
+        encounter.CreatedByUserId = user.Id;
+
+        // Add the new encounter and save it
         _context.Encounters.Add(encounter);
-
-        // Actually save it (nothing is saved until this runs)
         await _context.SaveChangesAsync();
 
-        // Go to the new encounter's Details page so the GM can add items to it
+        // Go to the new encounter's Details page so the GM can add items
         return RedirectToAction("Details", new { id = encounter.Id });
     }
 
@@ -170,8 +196,6 @@ public class EncounterController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddItem(Guid encounterId, [Bind("Name,Description,Value,Weight,Quantity")] Item item)
     {
-        // TODO: permission check, only the GM can add items to encounters
-
         // Find the encounter, and load its current items too
         var encounter = await _context.Encounters
             .Include(e => e.Items)
@@ -179,6 +203,9 @@ public class EncounterController : Controller
 
         // If no encounter has that id, show a 404 not found page
         if (encounter == null) return NotFound();
+
+        // Only this campaign's GM can do this
+        if (!await IsGmAsync(encounter.CampaignId)) return NotGm();
 
         // Items can't be added after the rewards were given out,
         // because the campaign already received this encounter's items
@@ -213,8 +240,6 @@ public class EncounterController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
-        // TODO: permission check, only the GM can delete encounters
-
         // Find the encounter, and load its items too so they can be deleted with it
         var encounter = await _context.Encounters
             .Include(e => e.Items)
@@ -222,6 +247,9 @@ public class EncounterController : Controller
 
         // If no encounter has that id, show a 404 not found page
         if (encounter == null) return NotFound();
+
+        // Only this campaign's GM can do this
+        if (!await IsGmAsync(encounter.CampaignId)) return NotGm();
 
         // Can't delete after the rewards were given out.
         // The campaign already got the gold, xp, and items, so deleting this
@@ -249,8 +277,6 @@ public class EncounterController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApplyRewards(Guid id)
     {
-        // TODO: permission check, only the GM can apply rewards
-
         // Find the encounter, and load its items and its campaign too,
         // because the rewards are going from the encounter to the campaign
         var encounter = await _context.Encounters
@@ -260,6 +286,10 @@ public class EncounterController : Controller
 
         // If no encounter has that id, show a 404 not found page
         if (encounter == null) return NotFound();
+
+        // Only this campaign's GM can hand out its rewards.
+        // (This comes after loading the encounter, because we need it to know which campaign it's in.)
+        if (!await IsGmAsync(encounter.CampaignId)) return NotGm();
 
         // Rewards can only be given out once.
         // If they were already applied, stop here so nothing is given twice.
@@ -273,19 +303,75 @@ public class EncounterController : Controller
             return RedirectToAction("Details", new { id });
         }
 
-        // Give the gold and xp to the campaign.
-        // TODO: Campaign doesn't have Gold or Experience yet. Once it does, remove the // on these:
-        // encounter.Campaign.Gold += encounter.GoldReward;
-        // encounter.Campaign.Experience += encounter.XpReward;
+        // Campaign inventory page adds up every Gold MinorItem row for a campaign,
+        // so adding one row here makes the reward show up in the party's gold.
+        // UserInventoryId is left empty because the gold belongs to the whole party, not one person.
+        // MinorItem quantity has to be at least 1, so skip this if there's no gold reward.
+        if (encounter.GoldReward > 0)
+        {
+            _context.MinorItem.Add(new MinorItem
+            {
+                CampaignId = encounter.CampaignId,
+                ResourceType = ResourceType.Gold,
+                TransactionType = TransactionType.Add,
+                Quantity = encounter.GoldReward,
+                // The description doubles as a history record of where the gold came from
+                Description = $"Encounter reward: {encounter.Title}"
+            });
+        }
 
-        // Move the reward items into the campaign's shared (party) inventory.
-        // TODO: once a party/campaign inventory exists, link each item to it, for example:
-        // foreach (var item in encounter.Items)
-        // {
-        //     item.CampaignInventoryId = encounter.Campaign.InventoryId;
-        // }
+        // XP is personal (it's counted per person's inventory),
+        // so every player in the campaign gets their own XP row.
+        if (encounter.XpReward > 0)
+        {
+            // Find the user ids of every player in this campaign (Members only, not the GM)
+            var playerIds = await _context.CampaignMembers
+                .Where(m => m.CampaignId == encounter.CampaignId && m.Role == CampaignRole.Member)
+                .Select(m => m.UserId)
+                .ToListAsync();
 
-        // TODO: once the transaction table exists, record this, like "GM awarded 50 gold"
+            // Load those players' personal inventories.
+            // Every user gets one when they register, so each player should have one.
+            var playerInventories = await _context.UserInventories
+                .Where(i => playerIds.Contains(i.UserId))
+                .ToListAsync();
+
+            // Give each player their own XP row
+            foreach (var inventory in playerInventories)
+            {
+                _context.MinorItem.Add(new MinorItem
+                {
+                    CampaignId = encounter.CampaignId,
+                    UserInventoryId = inventory.Id,
+                    ResourceType = ResourceType.XP,
+                    TransactionType = TransactionType.Add,
+                    Quantity = encounter.XpReward,
+                    Description = $"Encounter reward: {encounter.Title}"
+                });
+            }
+        }
+
+        // Find this campaign's shared (party) inventory
+        var campaignInventory = await _context.CampaignInventories
+            .FirstOrDefaultAsync(ci => ci.CampaignId == encounter.CampaignId);
+
+        // If the campaign doesn't have one yet, make it (same as Camille's ItemController does)
+        if (campaignInventory == null)
+        {
+            campaignInventory = new CampaignInventory
+            {
+                CampaignId = encounter.CampaignId,
+                Campaign = encounter.Campaign
+            };
+            _context.CampaignInventories.Add(campaignInventory);
+        }
+
+        // Put each reward item into the party inventory.
+        // EF Core fills in the hidden CampaignInventoryId link for us when we save.
+        foreach (var item in encounter.Items)
+        {
+            campaignInventory.Items.Add(item);
+        }
 
         // Lock the encounter so the same rewards can never be given out again
         encounter.RewardsApplied = true;
@@ -293,12 +379,54 @@ public class EncounterController : Controller
         // Record when it was last changed (this is when the rewards were given)
         encounter.UpdatedAt = DateTime.UtcNow;
 
-        // Save everything at once: the lock now, plus the gold, xp, and items once those TODOs are done.
+        // Save everything at once: the lock, the gold, the xp, and the items.
         // If anything fails, nothing is saved, so the campaign and encounter can't get out of sync.
         await _context.SaveChangesAsync();
 
         // Go back to the Details page, which will now show the encounter as applied
         return RedirectToAction("Details", new { id });
+    }
+
+    // Finds every campaign where the logged-in user is the GM.
+    // The Create page uses this list for its campaign dropdown.
+    private async Task<List<Campaign>> GetGmCampaignsAsync()
+    {
+        // Who is logged in?
+        var user = await GetCurrentUserAsync();
+
+        // Nobody registered = no campaigns, so return an empty list
+        if (user == null) return new List<Campaign>();
+
+        // Get the campaigns that have this user as a GM member, sorted A to Z
+        return await _context.Campaigns
+            .Where(c => c.Members.Any(m => m.UserId == user.Id && m.Role == CampaignRole.GM))
+            .OrderBy(c => c.Title)
+            .ToListAsync();
+    }
+
+    // Shows "only the GM can do that" and sends the user back to the encounter list.
+    private IActionResult NotGm()
+    {
+        TempData["Error"] = "Only the campaign's GM can do that.";
+        return RedirectToAction("Index");
+    }
+
+    // Checks whether the logged-in user is the GM of the given campaign.
+    // Returns false if nobody is logged in, they haven't registered yet,
+    // or they're only a Member of that campaign.
+    private async Task<bool> IsGmAsync(int campaignId)
+    {
+        // Find the User row for whoever is logged in (from LedgerControllerBase)
+        var user = await GetCurrentUserAsync();
+
+        // Signed in with Google but never registered on the Users page = no User row
+        if (user == null) return false;
+
+        // Look for a CampaignMember row saying this user is the GM of this campaign
+        return await _context.CampaignMembers.AnyAsync(m =>
+            m.CampaignId == campaignId &&
+            m.UserId == user.Id &&
+            m.Role == CampaignRole.GM);
     }
 
     // Shows an error when someone tries to change an encounter whose rewards

@@ -1,7 +1,5 @@
 // Gives validation rules like [Required], [StringLength], and [Range]
 using System.ComponentModel.DataAnnotations;
-// Gives us [Column], which controls how a value is stored in the database
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace GroupProject325.Models;
 
@@ -23,10 +21,9 @@ public class Encounter
     public string? Description { get; set; }
 
     // How much gold the campaign gets from this encounter. It can't be negative (you can't win -50 gold).
-    // Store it with 2 decimal places, same as Item's Value.
-    [Range(0, double.MaxValue)]
-    [Column(TypeName = "decimal(18,2)")]
-    public decimal GoldReward { get; set; }
+    // Whole gold pieces only, so it's an int, the same as XP.
+    [Range(0, int.MaxValue)]
+    public int GoldReward { get; set; }
 
     // How much experience (XP) the campaign gets from this encounter.
     // XP is always a whole number, so it's an int. It can't be negative.

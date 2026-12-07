@@ -3,10 +3,16 @@
 
 <h2>Encounters</h2>
 
+@* Show any error message sent from the controller, like "Only the campaign's GM can do that" *@
+@if (TempData["Error"] != null)
+{
+    <p class="text-danger">@TempData["Error"]</p>
+}
+
 @* Button to make a new encounter. Goes to EncounterController.Create() *@
 <a asp-action="Create" class="btn btn-primary">New Encounter</a>
 
-@* Table of encounters. Each row is one encounter.*@
+@* Table of encounters. Each row is one encounter. *@
 <table class="table">
     <thead>
         <tr>
@@ -25,8 +31,8 @@
             <tr>
                 <td>@encounter.Title</td>
 
-                @* N2 = number with 2 decimal places, like 1,250.50 *@
-                <td>@encounter.GoldReward.ToString("N2")</td>
+                @* N0 = whole number with commas, like 1,250 *@
+                <td>@encounter.GoldReward.ToString("N0")</td>
 
                 <td>@encounter.XpReward</td>
 
@@ -39,8 +45,7 @@
                 @* Delete and Apply Rewards are buttons on the Details page,
                    because they change data and need to be POST forms *@
                 <td>
-                    <a asp-action="Details" asp-route-id="@encounter.Id">Details</a> |
-                    <a asp-action="Edit" asp-route-id="@encounter.Id">Edit</a>
+                    <a asp-action="Details" asp-route-id="@encounter.Id">Details</a>
                 </td>
             </tr>
         }
