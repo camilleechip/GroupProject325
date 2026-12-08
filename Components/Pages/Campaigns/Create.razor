@@ -22,7 +22,7 @@ else if (me is null)
 }
 else
 {
-    <Form Model="model" SubmitText="Create Campaign" Saving="saving" Error="error" LockGameMaster="true"
+    <Form Model="model" SubmitText="Create Campaign" Saving="saving" Error="Error" LockGameMaster="true"
           OnValidSubmit="SubmitAsync" />
 }
 
@@ -30,7 +30,7 @@ else
     private readonly Campaign model = new();
     private User? me;
     private bool ready, saving;
-    private string? Error;
+    private string? Error { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

@@ -69,7 +69,7 @@ public class LedgerContext : DbContext
             .HasMany(u => u.Encounters)
             .WithOne()
             .HasForeignKey(e => e.CreatedByUserId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<Character>()
             .HasOne(c => c.User)
             .WithMany(u => u.Characters)

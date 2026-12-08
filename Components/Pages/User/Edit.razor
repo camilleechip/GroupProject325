@@ -26,7 +26,7 @@ else
         <div class="field">
             <label for="userName">User Name</label>
             <InputText id="userName" @bind-Value="form.UserName" />
-            <ValidationMessage For="() => form.UserName" class="error" />
+            <ValidationMessage TValue="string" For="@(() => form.UserName)" class="error" />
         </div>
 
         <div class="field">
@@ -41,6 +41,7 @@ else
 
         <button type="submit" class="button">Save</button>
         <a href="/users/@Id" class="button button-secondary">Cancel</a>
+        <a href="/users/delete/@Id" class="button button-danger">Delete Account</a>
     </EditForm>
 }
 
@@ -50,6 +51,7 @@ else
     private FormModel form = new();
     private string? email;
     private string? error;
+
     private bool loading = true;
     private bool allowed;
 
@@ -63,28 +65,42 @@ else
     protected override async Task OnInitializedAsync()
     {
         var current = await CurrentUser.GetCurrentUserAsync();
+
         allowed = current is not null && current.Id == Id;
+
         if (allowed)
         {
             form.UserName = current!.UserName;
             email = current.Email;
         }
+
         loading = false;
     }
 
     private async Task SubmitAsync()
     {
-        // Re-check on submit; never trust page state alone
-        var current = await CurrentUser.GetCurrentUserAsync();
-        if (current is null || current.Id != Id) { error = "Not allowed."; return; }
+        error = null;
 
-        // Load and update the existing row so unbound columns 
-        // aren't overwritten
+        var current = await CurrentUser.GetCurrentUserAsync();
+
+        if (current is null || current.Id != Id)
+        {
+            error = "Not allowed.";
+            return;
+        }
+
         await using var db = await Factory.CreateDbContextAsync();
+
         var user = await db.Users.FindAsync(Id);
-        if (user is null) { error = "User no longer exists."; return; }
+
+        if (user is null)
+        {
+            error = "User no longer exists.";
+            return;
+        }
 
         user.UserName = form.UserName.Trim();
+
         try
         {
             await db.SaveChangesAsync();
@@ -94,6 +110,7 @@ else
             error = "This profile was changed elsewhere. Please reload and try again.";
             return;
         }
+
         Nav.NavigateTo($"/users/{Id}");
     }
 }
