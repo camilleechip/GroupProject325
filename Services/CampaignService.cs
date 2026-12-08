@@ -8,6 +8,10 @@ public enum CampaignResult { Ok, NotFound, Forbidden, Failed }
 
 public record MemberOutcome(bool Ok, string Message);
 
+public record GmCampaignInfo(
+    Campaign Campaign,
+    List<CampaignMember> Members);
+
 /// <summary>
 /// All campaign reads/writes. Methods take the acting user's Id so GM checks are enforced
 /// here, not only in the UI. Each call uses its own short-lived DbContext (safe for Blazor Server).
@@ -49,6 +53,85 @@ public class CampaignService(IDbContextFactory<LedgerContext> factory)
             m.CampaignId == campaignId &&
             m.UserId == userId &&
             m.Role == CampaignRole.GM);
+
+    // Transfers GM ownership to another existing campaign member.
+    public async Task<MemberOutcome> TransferGmAsync(
+        int campaignId,
+        Guid currentGmId,
+        Guid newGmId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        // Confirm the acting user is the current GM.
+        var currentGm = await db.CampaignMembers.FirstOrDefaultAsync(m =>
+            m.CampaignId == campaignId &&
+            m.UserId == currentGmId &&
+            m.Role == CampaignRole.GM);
+
+        if (currentGm == null)
+            return new(false, "Only the current GM can transfer ownership.");
+
+        if (currentGmId == newGmId)
+            return new(false, "You are already the GM.");
+
+        // The new GM must already belong to this campaign.
+        var newGm = await db.CampaignMembers
+            .Include(m => m.User)
+            .FirstOrDefaultAsync(m =>
+                m.CampaignId == campaignId &&
+                m.UserId == newGmId);
+
+        if (newGm == null || newGm.User == null)
+            return new(false, "The new GM must already be a campaign member.");
+
+        var campaign = await db.Campaigns.FindAsync(campaignId);
+
+        if (campaign == null)
+            return new(false, "Campaign not found.");
+
+        // Transfer the role and update the displayed GM name.
+        currentGm.Role = CampaignRole.Member;
+        newGm.Role = CampaignRole.GM;
+        campaign.GameMaster = newGm.User.UserName;
+        campaign.UpdatedAt = DateTime.UtcNow;
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return new(true, $"GM ownership transferred to {newGm.User.UserName}.");
+    }
+
+    // Gets campaigns managed by a user and their eligible replacement GMs.
+    public async Task<List<GmCampaignInfo>> GetGmCampaignsAsync(Guid userId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+
+        var campaigns = await db.CampaignMembers
+            .Where(m => m.UserId == userId && m.Role == CampaignRole.GM)
+            .Select(m => m.CampaignId)
+            .ToListAsync();
+
+        var result = new List<GmCampaignInfo>();
+
+        foreach (var campaignId in campaigns)
+        {
+            var campaign = await db.Campaigns
+                .FirstOrDefaultAsync(c => c.Id == campaignId);
+
+            if (campaign == null)
+                continue;
+
+            var members = await db.CampaignMembers
+                .Include(m => m.User)
+                .Where(m => m.CampaignId == campaignId && m.UserId != userId)
+                .ToListAsync();
+
+            result.Add(new GmCampaignInfo(campaign, members));
+        }
+
+        return result;
+    }
 
     // Only the four editable fields are copied, so callers can't set CreatedAt or MemberPermissions.
     public async Task<Campaign> CreateAsync(Campaign input, Guid userId)

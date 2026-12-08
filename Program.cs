@@ -29,8 +29,8 @@ builder.Services.AddDbContextFactory<LedgerContext>(
 
 // Blazor services
 builder.Services.AddScoped<UserService>();
-builder.Services.AddScoped<CampaignService>();
 builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<CampaignService>();
 builder.Services.AddCascadingAuthenticationState();
 
 // Auth Setup Options

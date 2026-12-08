@@ -4,6 +4,11 @@
 
 <h2>@Model.Title</h2>
 
+<h4>
+    <strong>Campaign:</strong>
+    @(Model.Campaign?.Title ?? "Unknown campaign")
+</h4>
+
 @* Show any error message sent from the controller, like "rewards were already applied".
    TempData only lasts for one page load, so the message disappears after you see it. *@
 @if (TempData["Error"] != null)

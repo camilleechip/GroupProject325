@@ -49,6 +49,8 @@ public class EncounterController : LedgerControllerBase
         var encounter = await _context.Encounters
             // Also load the items attached to this encounter
             .Include(e => e.Items)
+            // Also load the campaign this encounter is in, so we can check permissions
+            .Include(e => e.Campaign)
             // Get the first match, or null if there isn't one
             .FirstOrDefaultAsync(e => e.Id == id);
 

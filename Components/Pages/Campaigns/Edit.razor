@@ -38,7 +38,7 @@ else
     private Campaign? model;
     private User? me;
     private bool ready, isGm, saving;
-    private string? Error;
+    private string? Error { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
