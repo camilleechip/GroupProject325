@@ -1,21 +1,33 @@
-@page "/dashboard"
+@page "/"
 @rendermode InteractiveServer
-@attribute [Authorize]
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using GroupProject325.Models
 @using GroupProject325.Services
 @inject DashboardService DashboardSvc
 @inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthStateProvider
 
-<PageTitle>Dashboard</PageTitle>
+<PageTitle>Home</PageTitle>
 
-@if (model is null)
+@if (loading)
 {
-    <p>Loading…</p>
+    <p>Loading...</p>
 }
-else
+else if (!isAuthenticated)
 {
+    <!-- Public Homepage -->
+    <div class="text-center">
+        <h1 class="display-4">Better manage your tabletop games today!</h1>
+        <p>Keep your campaign inventory and resources organized with Tabletop Ledger.</p>
+        <p>Sign in to access your dashboard and manage your campaigns, characters, and more.</p>
+        
+    </div>
+}
+else if (model is not null)
+{
+    <!-- Dashboard -->
     <section class="card-group" aria-labelledby="dashboard-heading">
         <h2 id="dashboard-heading">Welcome back, @model.UserName</h2>
 
@@ -49,22 +61,40 @@ else
         }
     </section>
 
-    <section class="card-group" aria-labelledby="start-heading">
-        <h2 id="start-heading">Start a campaign</h2>
+    <section class="card-group" aria-labelledby="navigation-heading">
+        <h2 id="navigation-heading">Explore</h2>
 
-        <EditForm Model="input" OnValidSubmit="StartCampaign" FormName="start-campaign">
-            <DataAnnotationsValidator />
-            <ValidationSummary role="alert" />
-            <p>
-                <label for="Title">Title</label>
-                <InputText id="Title" @bind-Value="input.Title" maxlength="100" />
-            </p>
-            <p>
-                <label for="System">System</label>
-                <InputText id="System" @bind-Value="input.System" maxlength="100" />
-            </p>
-            <button type="submit" class="btn" disabled="@saving">Create campaign</button>
-        </EditForm>
+        <div class="cards">
+            <article class="card">
+                <h3>Create a Campaign</h3>
+                <p>Start a new campaign and invite others to join.</p>
+                <div class="card-footer">
+                    <a href="/campaigns/create" data-enhance-nav="false">
+                        Create Campaign
+                    </a>
+                </div>
+            </article>
+
+            <article class="card">
+                <h3>Your Account</h3>
+                <p>View and manage your account information.</p>
+                <div class="card-footer">
+                    <a href="/me" data-enhance-nav="false">
+                        View Account
+                    </a>
+                </div>
+            </article>
+
+            <article class="card">
+                <h3>Characters</h3>
+                <p>View and manage your characters.</p>
+                <div class="card-footer">
+                    <a href="/characters" data-enhance-nav="false">
+                        View Characters
+                    </a>
+                </div>
+            </article>
+        </div>
     </section>
 }
 
@@ -72,15 +102,30 @@ else
     private DashboardViewModel? model;
     private readonly StartCampaignInput input = new();
     private bool saving;
+    private bool loading = true;
+    private bool isAuthenticated;
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+
+        isAuthenticated = authState.User.Identity?.IsAuthenticated == true;
+
+        if (isAuthenticated)
+        {
+            await LoadAsync();
+        }
+
+        loading = false;
+    }
 
     private async Task LoadAsync()
     {
         model = await DashboardSvc.GetDashboardAsync();
+
         if (model is null)
         {
-            // Signed in but not registered. Users/Create is still MVC, so force a full load.
+            // Signed in but not registered.
             Nav.NavigateTo("/Users/Create", forceLoad: true);
         }
     }
@@ -88,6 +133,7 @@ else
     private async Task StartCampaign()
     {
         saving = true;
+
         try
         {
             if (!await DashboardSvc.StartCampaignAsync(input.Title, input.System))
@@ -95,11 +141,16 @@ else
                 Nav.NavigateTo("/Users/Create", forceLoad: true);
                 return;
             }
+
             input.Title = string.Empty;
             input.System = "System-Agnostic";
+
             await LoadAsync();
         }
-        finally { saving = false; }
+        finally
+        {
+            saving = false;
+        }
     }
 
     private class StartCampaignInput

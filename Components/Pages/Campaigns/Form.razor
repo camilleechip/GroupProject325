@@ -17,8 +17,7 @@
 
             <div class="mb-3">
                 <label for="gm" class="form-label">Game Master (GM) *</label>
-                <InputText id="gm" class="form-control" placeholder="e.g. DungeonMasterDrew"
-                           @bind-Value="Model.GameMaster" />
+                <InputText id="gm" class="form-control" @bind-Value="Model.GameMaster" readonly="@LockGameMaster" />
                 <ValidationMessage For="() => Model.GameMaster" class="text-danger" />
             </div>
 
@@ -48,4 +47,5 @@
     [Parameter] public string SubmitText { get; set; } = "Save";
     [Parameter] public string? Error { get; set; }
     [Parameter] public bool Saving { get; set; }
+    [Parameter] public bool LockGameMaster { get; set; }
 }
