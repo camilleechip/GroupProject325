@@ -22,9 +22,9 @@
 <PageTitle>Encounters</PageTitle>
 <h1>Encounters</h1>
 
-@* New Encounter goes to the MVC Create page for now.
-   Once Create is converted to Blazor, this changes to /encounters/create *@
-<p><a href="/Encounter/Create" class="btn btn-primary">New Encounter</a></p>
+@* New Encounter opens the Blazor Create page (Create.razor).
+   It used to go to the MVC page at /Encounter/Create *@
+<p><a href="/encounters/create" class="btn btn-primary">New Encounter</a></p>
 
 @* encounters is null while the data is still loading *@
 @if (encounters is null)
