@@ -1,0 +1,421 @@
+@* One encounter: its rewards, its items, and the GM's buttons.
+   Replaces Views/Encounter/Details.cshtml and the Details, AddItem,
+   ApplyRewards and Delete actions in EncounterController. *@
+
+@* {Id:guid} = the encounter's id from the URL. The :guid part means only ids
+   match, so /encounters/create still goes to the Create page *@
+@page "/encounters/{Id:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+
+@inject IDbContextFactory<LedgerContext> Factory
+@inject CurrentUserService CurrentUser
+@inject NavigationManager Nav
+
+<PageTitle>@(encounter?.Title ?? "Encounter")</PageTitle>
+
+@if (loading)
+{
+    <p>Loading...</p>
+}
+else if (encounter is null)
+{
+    @* Either the id doesn't exist, or the user isn't in that encounter's campaign *@
+    <p class="text-danger">That encounter doesn't exist, or you're not in its campaign.</p>
+    <a href="/encounters" class="btn btn-secondary">Back to Encounters</a>
+}
+else
+{
+    <h1>@encounter.Title</h1>
+
+    @* Messages from the buttons below (errors in red, success in green) *@
+    @if (error is not null)
+    {
+        <p class="text-danger">@error</p>
+    }
+    @if (message is not null)
+    {
+        <p class="text-success">@message</p>
+    }
+
+    @* ----- ENCOUNTER INFO ----- *@
+    <dl>
+        <dt>Campaign</dt>
+        <dd>@encounter.Campaign?.Title</dd>
+
+        <dt>Description</dt>
+        <dd>@(string.IsNullOrWhiteSpace(encounter.Description) ? "No description" : encounter.Description)</dd>
+
+        <dt>Gold</dt>
+        <dd>@encounter.GoldReward.ToString("N0")</dd>
+
+        <dt>XP</dt>
+        <dd>@encounter.XpReward</dd>
+
+        <dt>Status</dt>
+        <dd>@(encounter.RewardsApplied ? "Applied (locked)" : "Not applied yet")</dd>
+
+        <dt>Created</dt>
+        <dd>@encounter.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</dd>
+
+        <dt>Last updated</dt>
+        <dd>@encounter.UpdatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</dd>
+    </dl>
+
+    @* ----- REWARD ITEMS ----- *@
+    <h4 class="mt-4">Reward Items</h4>
+    @if (encounter.Items.Any())
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Qty</th>
+                    <th>Value</th>
+                    <th>Weight</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in encounter.Items)
+                {
+                    <tr>
+                        <td>@item.Name</td>
+                        <td>@item.Description</td>
+                        <td>@item.Quantity</td>
+                        @* Value and Weight are optional, so show a dash if they're blank *@
+                        <td>@(item.Value?.ToString("N2") ?? "-")</td>
+                        <td>@(item.Weight?.ToString("N2") ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p class="text-muted">No reward items yet.</p>
+    }
+
+    @* ----- GM ONLY: add items, apply rewards, delete -----
+       Players can see the encounter but can't change it.
+       Nobody can change it once the rewards are applied. *@
+    @if (isGm && !encounter.RewardsApplied)
+    {
+        <h5 class="mt-3">Add an Item</h5>
+        @* Validation comes from the rules in Item.cs (name required, no negatives, etc.) *@
+        <EditForm Model="newItem" OnValidSubmit="AddItemAsync" class="row g-2 mb-4">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger col-12" />
+
+            <div class="col-md-3">
+                <label for="itemName" class="form-label">Name *</label>
+                <InputText id="itemName" @bind-Value="newItem.Name" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label for="itemDescription" class="form-label">Description</label>
+                <InputText id="itemDescription" @bind-Value="newItem.Description" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label for="itemQuantity" class="form-label">Quantity</label>
+                <InputNumber id="itemQuantity" @bind-Value="newItem.Quantity" class="form-control" min="1" step="1" />
+            </div>
+            <div class="col-md-2">
+                <label for="itemValue" class="form-label">Value</label>
+                <InputNumber id="itemValue" @bind-Value="newItem.Value" class="form-control" min="0" step="0.01" />
+            </div>
+            <div class="col-md-2">
+                <label for="itemWeight" class="form-label">Weight</label>
+                <InputNumber id="itemWeight" @bind-Value="newItem.Weight" class="form-control" min="0" step="0.01" />
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-secondary" disabled="@busy">Add Item</button>
+            </div>
+        </EditForm>
+
+        @* The buttons. Clicking one shows an "Are you sure?" box instead of acting right away *@
+        @if (confirming is null)
+        {
+            <div class="d-flex gap-2 mt-3">
+                <button class="btn btn-primary" @onclick="AskApply" disabled="@busy">Apply Rewards</button>
+                <button class="btn btn-danger" @onclick="AskDelete" disabled="@busy">Delete</button>
+            </div>
+        }
+        else if (confirming == "apply")
+        {
+            <div class="mt-3 p-3 border rounded">
+                <p>Give @encounter.GoldReward.ToString("N0") gold, @encounter.XpReward XP and @encounter.Items.Count item(s) to <strong>@encounter.Campaign?.Title</strong>? This can only be done once.</p>
+                <button class="btn btn-primary" @onclick="ApplyRewardsAsync" disabled="@busy">Yes, apply rewards</button>
+                <button class="btn btn-secondary ms-2" @onclick="CancelConfirm" disabled="@busy">Cancel</button>
+            </div>
+        }
+        else if (confirming == "delete")
+        {
+            <div class="mt-3 p-3 border rounded">
+                <p>Delete <strong>@encounter.Title</strong> and its items? This can't be undone.</p>
+                <button class="btn btn-danger" @onclick="DeleteAsync" disabled="@busy">Yes, delete it</button>
+                <button class="btn btn-secondary ms-2" @onclick="CancelConfirm" disabled="@busy">Cancel</button>
+            </div>
+        }
+    }
+
+    <p class="mt-4"><a href="/encounters" class="btn btn-outline-secondary">Back to Encounters</a></p>
+}
+
+@code {
+    // The encounter id from the URL (/encounters/{Id})
+    [Parameter] public Guid Id { get; set; }
+
+    // The encounter being shown. null = not found or not allowed
+    private Encounter? encounter;
+
+    // Is the logged-in user this campaign's GM? Only the GM gets the form and buttons.
+    // This lives on the server (Blazor Server), so the browser can't fake it.
+    private bool isGm;
+
+    private bool loading = true;   // true until the encounter is loaded
+    private bool busy;             // true while a button is working, so buttons are disabled
+    private string? error;         // red message
+    private string? message;       // green message
+    private string? confirming;    // null, "apply" or "delete" (which "Are you sure?" box is open)
+
+    // The item being typed into the Add Item form
+    private Item newItem = new();
+
+    // Runs once when the page opens
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    // Loads (or reloads) the encounter, its items and its campaign
+    private async Task LoadAsync()
+    {
+        // Who is logged in? Not registered = go register first
+        var current = await CurrentUser.GetCurrentUserAsync();
+        if (current is null)
+        {
+            Nav.NavigateTo("/users/create");
+            return;
+        }
+
+        await using var db = await Factory.CreateDbContextAsync();
+
+        // Only find the encounter if this user is in its campaign (GM or player)
+        encounter = await db.Encounters
+            .AsNoTracking()
+            .Include(e => e.Items)
+            .Include(e => e.Campaign)
+            .FirstOrDefaultAsync(e => e.Id == Id &&
+                e.Campaign!.Members.Any(m => m.UserId == current.Id));
+
+        // Check whether they're the GM of that campaign
+        if (encounter is not null)
+        {
+            isGm = await db.CampaignMembers.AnyAsync(m =>
+                m.CampaignId == encounter.CampaignId &&
+                m.UserId == current.Id &&
+                m.Role == CampaignRole.GM);
+        }
+
+        loading = false;
+    }
+
+    // Open / close the "Are you sure?" boxes
+    private void AskApply() { error = null; message = null; confirming = "apply"; }
+    private void AskDelete() { error = null; message = null; confirming = "delete"; }
+    private void CancelConfirm() => confirming = null;
+
+    // ----- ADD ITEM ----- (replaces the AddItem action)
+    private async Task AddItemAsync()
+    {
+        if (encounter is null || !isGm) return;
+        error = null;
+        message = null;
+        busy = true;
+        try
+        {
+            await using var db = await Factory.CreateDbContextAsync();
+
+            // Load the encounter again (tracked this time, so we can change it)
+            var tracked = await db.Encounters.FirstOrDefaultAsync(e => e.Id == Id);
+            if (tracked is null)
+            {
+                error = "This encounter no longer exists.";
+                return;
+            }
+
+            // Can't add items after the rewards were given out
+            if (tracked.RewardsApplied)
+            {
+                error = "This encounter's rewards were already given out, so it can't be changed.";
+                return;
+            }
+
+            // Attach the new item. EF Core sets its hidden EncounterId for us
+            tracked.Items.Add(newItem);
+            tracked.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+
+            message = $"Added {newItem.Name}.";
+            newItem = new Item();   // clear the form for the next item
+            await LoadAsync();      // reload so the new item shows in the table
+        }
+        catch (DbUpdateException)
+        {
+            error = "Something went wrong adding the item. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    // ----- APPLY REWARDS ----- (replaces the ApplyRewards action; same logic)
+    private async Task ApplyRewardsAsync()
+    {
+        if (encounter is null || !isGm) return;
+        error = null;
+        message = null;
+        busy = true;
+        try
+        {
+            await using var db = await Factory.CreateDbContextAsync();
+
+            // Load the encounter with its items and campaign (tracked, so we can change them)
+            var tracked = await db.Encounters
+                .Include(e => e.Items)
+                .Include(e => e.Campaign)
+                .FirstOrDefaultAsync(e => e.Id == Id);
+            if (tracked is null)
+            {
+                error = "This encounter no longer exists.";
+                return;
+            }
+
+            // Rewards can only be given out once
+            if (tracked.RewardsApplied)
+            {
+                error = "This encounter's rewards were already given out.";
+                return;
+            }
+
+            // GOLD: one Gold MinorItem row for the whole party (shows on the campaign inventory page)
+            if (tracked.GoldReward > 0)
+            {
+                db.MinorItem.Add(new MinorItem
+                {
+                    CampaignId = tracked.CampaignId,
+                    ResourceType = ResourceType.Gold,
+                    TransactionType = TransactionType.Add,
+                    Quantity = tracked.GoldReward,
+                    Description = $"Encounter reward: {tracked.Title}"
+                });
+            }
+
+            // XP: each player (not the GM) gets their own XP row
+            if (tracked.XpReward > 0)
+            {
+                var playerIds = await db.CampaignMembers
+                    .Where(m => m.CampaignId == tracked.CampaignId && m.Role == CampaignRole.Member)
+                    .Select(m => m.UserId)
+                    .ToListAsync();
+
+                var playerInventories = await db.UserInventories
+                    .Where(i => playerIds.Contains(i.UserId))
+                    .ToListAsync();
+
+                foreach (var inventory in playerInventories)
+                {
+                    db.MinorItem.Add(new MinorItem
+                    {
+                        CampaignId = tracked.CampaignId,
+                        UserInventoryId = inventory.Id,
+                        ResourceType = ResourceType.XP,
+                        TransactionType = TransactionType.Add,
+                        Quantity = tracked.XpReward,
+                        Description = $"Encounter reward: {tracked.Title}"
+                    });
+                }
+            }
+
+            // ITEMS: move them into the campaign's shared inventory (make one if it doesn't exist)
+            var campaignInventory = await db.CampaignInventories
+                .FirstOrDefaultAsync(ci => ci.CampaignId == tracked.CampaignId);
+            if (campaignInventory is null)
+            {
+                campaignInventory = new CampaignInventory
+                {
+                    CampaignId = tracked.CampaignId,
+                    Campaign = tracked.Campaign
+                };
+                db.CampaignInventories.Add(campaignInventory);
+            }
+            foreach (var item in tracked.Items)
+            {
+                campaignInventory.Items.Add(item);
+            }
+
+            // Lock it so the rewards can never be given twice
+            tracked.RewardsApplied = true;
+            tracked.UpdatedAt = DateTime.UtcNow;
+
+            // Save everything at once. If anything fails, nothing is saved
+            await db.SaveChangesAsync();
+
+            confirming = null;
+            message = $"Rewards given to {tracked.Campaign?.Title}.";
+            await LoadAsync();   // reload so the page shows it as locked
+        }
+        catch (DbUpdateException)
+        {
+            error = "Something went wrong applying the rewards. Nothing was given out. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    // ----- DELETE ----- (replaces the Delete action)
+    private async Task DeleteAsync()
+    {
+        if (encounter is null || !isGm) return;
+        error = null;
+        message = null;
+        busy = true;
+        try
+        {
+            await using var db = await Factory.CreateDbContextAsync();
+
+            var tracked = await db.Encounters
+                .Include(e => e.Items)
+                .FirstOrDefaultAsync(e => e.Id == Id);
+            if (tracked is null)
+            {
+                Nav.NavigateTo("/encounters");
+                return;
+            }
+
+            // Can't delete after the rewards were given out (it would break the ledger history)
+            if (tracked.RewardsApplied)
+            {
+                error = "This encounter's rewards were already given out, so it can't be deleted.";
+                confirming = null;
+                return;
+            }
+
+            // The items were never given out, so delete them with the encounter
+            db.Items.RemoveRange(tracked.Items);
+            db.Encounters.Remove(tracked);
+            await db.SaveChangesAsync();
+
+            // It's gone, so go back to the list
+            Nav.NavigateTo("/encounters");
+        }
+        catch (DbUpdateException)
+        {
+            error = "Something went wrong deleting the encounter. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

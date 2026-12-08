@@ -170,8 +170,8 @@ else
             db.Encounters.Add(encounter);
             await db.SaveChangesAsync();
 
-            // Open its Details page. Details is still MVC, so forceLoad does a full page load
-            Nav.NavigateTo($"/Encounter/Details/{encounter.Id}", forceLoad: true);
+            // Open the new encounter's Blazor Details page
+            Nav.NavigateTo($"/encounters/{encounter.Id}");
         }
         catch (DbUpdateException)
         {

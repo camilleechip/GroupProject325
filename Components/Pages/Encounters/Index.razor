@@ -61,8 +61,8 @@ else
                     <td>@encounter.XpReward</td>
                     <td>@(encounter.RewardsApplied ? "Applied" : "Not applied")</td>
                     <td>@encounter.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</td>
-                    @* Details goes to the MVC page for now, until Details is converted *@
-                    <td><a href="/Encounter/Details/@encounter.Id">Details</a></td>
+                    @* Opens the Blazor Details page (Details.razor) *@
+                    <td><a href="/encounters/@encounter.Id">Details</a></td>
                 </tr>
             }
         </tbody>
