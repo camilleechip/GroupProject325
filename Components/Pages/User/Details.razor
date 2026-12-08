@@ -56,7 +56,7 @@ else
                                 <option value="@r">@r</option>
                             }
                         </select>
-                        <button type="button" class="button" @onclick="() => ChangeRoleAsync(membership.CampaignId)">Change
+                        <button type="button" class="btn btn-primary" @onclick="() => ChangeRoleAsync(membership.CampaignId)">Change
                             Role</button>
                         </span>
                     }
@@ -67,12 +67,11 @@ else
         <p>
             @if (isSelf)
             {
-                <a href="/users/edit/@user.Id" class="button">Edit</a>
+                <a href="/users/edit/@user.Id" class="btn btn-primary">Edit</a>
             }
-            @* <a href="/users" class="button button-secondary">Users List</a> *@
         </p>
 
-        <h4>Characters</h4>
+        <h2>Characters</h2>
         @if (user.Characters.Count == 0)
         {
             <p>No characters yet.</p>
@@ -82,14 +81,14 @@ else
             <ul>
                 @foreach (var c in user.Characters.OrderBy(c => c.Name))
                 {
-                    <li><a href="/characters/@c.Id">@c.Name</a></li>
+                    <li>@c.Name</li>
                 }
             </ul>
         }
 
         @if (isSelf)
         {
-            <p><a href="/characters/create" class="button">New character</a></p>
+            <p><a href="/characters" class="btn btn-primary">View Characters</a></p>
         }
 
     }

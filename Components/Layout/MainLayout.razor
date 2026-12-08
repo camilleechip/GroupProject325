@@ -94,14 +94,12 @@
                 <ul class="navbar-nav flex-grow-1">
                     <li class="nav-item"><a class="nav-link text-dark" href="/">Home</a></li>
                     <li class="nav-item"><a class="nav-link text-dark" href="/campaigns">Campaigns</a></li>
-                    <li class="nav-item"><a class="nav-link text-dark" href="/dashboard">Dashboard</a></li>
                     <li class="nav-item"><a class="nav-link text-dark" href="/Inventory">Inventory</a></li>
                     <li class="nav-item"><a class="nav-link text-dark" href="/Encounter">Encounters</a></li>
 
                     <AuthorizeView>
                         <Authorized>
-                            <li class="nav-item"><a class="nav-link text-dark" href="/me">My Account</a></li>
-                            <li class="nav-item"><a class="nav-link text-dark" href="/characters">My Characters</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" href="/me">Account</a></li>
                             <li class="nav-item">
                                 <form action="/Account/Logout" method="post"
                                       style="display:inline; margin:0; padding:0;">
@@ -122,11 +120,10 @@
     </nav>
 </header>
 
-<div class="container">
-    <main id="maincontent" role="main">
-        @Body
-    </main>
-</div>
+
+<main id="maincontent" role="main">
+    @Body
+</main>
 
 <footer class="border-top footer text-muted">
     <div class="container">

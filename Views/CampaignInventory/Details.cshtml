@@ -130,8 +130,4 @@
     </tbody>
 </table>
 }
-<a asp-controller="Campaign" 
-    asp-action="Details" 
-    asp-route-id="@Model.CampaignId">
-    Back to Campaign
-</a>
+<a href="/campaigns/@Model.CampaignId" class="btn btn-secondary">Back to Campaign</a>

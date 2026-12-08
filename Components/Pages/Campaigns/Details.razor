@@ -54,7 +54,7 @@ else
             <a href="/campaigns" class="btn btn-secondary">Back to Campaigns</a>
             <AuthorizeView>
                 @* CampaignInventory is still an MVC page, so force a full page load. *@
-                <button type="button" class="btn btn-info" @onclick="OpenInventory">View Inventory</button>
+                <a href="/CampaignInventory/Details/@campaign.Id" class="btn btn-secondary">Back to Campaigns</a>
             </AuthorizeView>
         </div>
     }

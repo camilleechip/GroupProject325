@@ -29,7 +29,7 @@ else
 {
     <h2>Edit Campaign</h2>
     <p class="text-muted">Update campaign information.</p>
-    <Form Model="model" SubmitText="Save Changes" Error="error" Saving="saving" OnValidSubmit="SubmitAsync" />
+    <Form Model="model" SubmitText="Save Changes" Error="Error" Saving="saving" OnValidSubmit="SubmitAsync" />
 }
 
 @code {
@@ -38,7 +38,7 @@ else
     private Campaign? model;
     private User? me;
     private bool ready, isGm, saving;
-    private string? error;
+    private string? Error;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -56,7 +56,7 @@ else
     {
         if (me is null || model is null) return;
         saving = true;
-        error = null;
+        Error = null;
 
         var result = await Campaigns.UpdateAsync(Id, model, me.Id);
         switch (result)
@@ -65,10 +65,10 @@ else
                 Nav.NavigateTo("/campaigns");
                 break;
             case CampaignResult.Forbidden:
-                error = "Only the campaign's GM can edit it.";
+                Error = "Only the campaign's GM can edit it.";
                 break;
             default:
-                error = "Campaign not found.";
+                Error = "Campaign not found.";
                 break;
         }
         saving = false;

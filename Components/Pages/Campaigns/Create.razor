@@ -22,21 +22,22 @@ else if (me is null)
 }
 else
 {
-    <Form Model="model" SubmitText="Create Campaign" Error="error" Saving="saving" OnValidSubmit="SubmitAsync" />
+    <Form Model="model" SubmitText="Create Campaign" Saving="saving" Error="error" LockGameMaster="true"
+          OnValidSubmit="SubmitAsync" />
 }
 
 @code {
     private readonly Campaign model = new();
     private User? me;
     private bool ready, saving;
-    private string? error;
+    private string? Error;
 
     protected override async Task OnInitializedAsync()
     {
         me = await Users.GetCurrentUserAsync();
-        if (me != null && string.IsNullOrWhiteSpace(model.GameMaster))
+        if (me != null)
         {
-            model.GameMaster = me.UserName; // editable, same as before
+            model.GameMaster = me.UserName; // locked to the current user
         }
         ready = true;
     }
@@ -44,8 +45,10 @@ else
     private async Task SubmitAsync()
     {
         if (me is null) return;
+
+        model.GameMaster = me.UserName; // re-assert in case the field was tampered with
         saving = true;
-        error = null;
+        Error = null;
         try
         {
             await Campaigns.CreateAsync(model, me.Id);
@@ -53,7 +56,7 @@ else
         }
         catch (Exception)
         {
-            error = "Something went wrong saving the campaign. Please try again.";
+            Error = "Something went wrong saving the campaign. Please try again.";
             saving = false;
         }
     }
