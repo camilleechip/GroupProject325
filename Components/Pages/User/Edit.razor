@@ -11,106 +11,108 @@
 
 @if (loading)
 {
-    <p class="muted">Loading...</p>
+	<p class="muted">Loading...</p>
 }
 else if (!allowed)
 {
-    <p class="error">You can only edit your own profile.</p>
+	<p class="error">You can only edit your own profile.</p>
 }
 else
 {
-    <EditForm Model="form" OnValidSubmit="SubmitAsync">
-        <DataAnnotationsValidator />
-        <ValidationSummary class="error" />
+	<div class="note-form">
+		<EditForm Model="form" OnValidSubmit="SubmitAsync">
+			<DataAnnotationsValidator />
+			<ValidationSummary class="error" />
 
-        <div class="field">
-            <label for="userName">User Name</label>
-            <InputText id="userName" @bind-Value="form.UserName" />
-            <ValidationMessage TValue="string" For="@(() => form.UserName)" class="error" />
-        </div>
+			<div class="form-field">
+				<label for="userName">User Name</label>
+				<InputText id="userName" @bind-Value="form.UserName" />
+				<ValidationMessage TValue="string" For="@(() => form.UserName)" class="error" />
+			</div>
 
-        <div class="field">
-            <label>Email</label>
-            <input value="@email" disabled />
-        </div>
+			<div class="form-field">
+				<label>Email</label>
+				<input value="@email" disabled />
+			</div>
 
-        @if (error is not null)
-        {
-            <div class="error">@error</div>
-        }
+			@if (error is not null)
+			{
+				<div class="error">@error</div>
+			}
 
-        <button type="submit" class="button">Save</button>
-        <a href="/users/@Id" class="button button-secondary">Cancel</a>
-        <a href="/users/delete/@Id" class="button button-danger">Delete Account</a>
-    </EditForm>
+			<a href="/users/@Id" class="btn fmt-btn">Cancel and Go Back</a>
+			<button type="submit" class="btn btn-primary">Save</button>
+			<a href="/users/delete/@Id" class="btn btn-primary">Delete Account</a>
+		</EditForm>
+	</div>
 }
 
 @code {
-    [Parameter] public Guid Id { get; set; }
+	[Parameter] public Guid Id { get; set; }
 
-    private FormModel form = new();
-    private string? email;
-    private string? error;
+	private FormModel form = new();
+	private string? email;
+	private string? error;
 
-    private bool loading = true;
-    private bool allowed;
+	private bool loading = true;
+	private bool allowed;
 
-    private class FormModel
-    {
-        [Required, StringLength(100, MinimumLength = 1)]
-        [Display(Name = "User Name")]
-        public string UserName { get; set; } = "";
-    }
+	private class FormModel
+	{
+		[Required, StringLength(100, MinimumLength = 1)]
+		[Display(Name = "User Name")]
+		public string UserName { get; set; } = "";
+	}
 
-    protected override async Task OnInitializedAsync()
-    {
-        var current = await CurrentUser.GetCurrentUserAsync();
+	protected override async Task OnInitializedAsync()
+	{
+		var current = await CurrentUser.GetCurrentUserAsync();
 
-        allowed = current is not null && current.Id == Id;
+		allowed = current is not null && current.Id == Id;
 
-        if (allowed)
-        {
-            form.UserName = current!.UserName;
-            email = current.Email;
-        }
+		if (allowed)
+		{
+			form.UserName = current!.UserName;
+			email = current.Email;
+		}
 
-        loading = false;
-    }
+		loading = false;
+	}
 
-    private async Task SubmitAsync()
-    {
-        error = null;
+	private async Task SubmitAsync()
+	{
+		error = null;
 
-        var current = await CurrentUser.GetCurrentUserAsync();
+		var current = await CurrentUser.GetCurrentUserAsync();
 
-        if (current is null || current.Id != Id)
-        {
-            error = "Not allowed.";
-            return;
-        }
+		if (current is null || current.Id != Id)
+		{
+			error = "Not allowed.";
+			return;
+		}
 
-        await using var db = await Factory.CreateDbContextAsync();
+		await using var db = await Factory.CreateDbContextAsync();
 
-        var user = await db.Users.FindAsync(Id);
+		var user = await db.Users.FindAsync(Id);
 
-        if (user is null)
-        {
-            error = "User no longer exists.";
-            return;
-        }
+		if (user is null)
+		{
+			error = "User no longer exists.";
+			return;
+		}
 
-        user.UserName = form.UserName.Trim();
+		user.UserName = form.UserName.Trim();
 
-        try
-        {
-            await db.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            error = "This profile was changed elsewhere. Please reload and try again.";
-            return;
-        }
+		try
+		{
+			await db.SaveChangesAsync();
+		}
+		catch (DbUpdateConcurrencyException)
+		{
+			error = "This profile was changed elsewhere. Please reload and try again.";
+			return;
+		}
 
-        Nav.NavigateTo($"/users/{Id}");
-    }
+		Nav.NavigateTo($"/users/{Id}");
+	}
 }

@@ -9,68 +9,68 @@
 
 @if (!ready)
 {
-    <p>Loading...</p>
+	<p>Loading...</p>
 }
 else if (me is null)
 {
-    <div class="alert alert-warning">We couldn't find your account.</div>
+	<div class="alert alert-warning">We couldn't find your account.</div>
 }
 else if (!isGm)
 {
-    <div class="alert alert-danger">Only the campaign's GM can edit it.</div>
-    <a href="/campaigns" class="btn btn-secondary">Back to Campaigns</a>
+	<div class="alert alert-danger">Only the campaign's GM can edit it.</div>
+	<a href="/campaigns" class="btn fmt-btn">Back to Campaigns</a>
 }
 else if (model is null)
 {
-    <div class="alert alert-warning">Campaign not found.</div>
-    <a href="/campaigns" class="btn btn-secondary">Back to Campaigns</a>
+	<div class="alert alert-warning">Campaign not found.</div>
+	<a href="/campaigns" class="btn fmt-btn">Back to Campaigns</a>
 }
 else
 {
-    <h2>Edit Campaign</h2>
-    <p class="text-muted">Update campaign information.</p>
-    <Form Model="model" SubmitText="Save Changes" Error="Error" Saving="saving" OnValidSubmit="SubmitAsync" />
+	<h2>Edit Campaign</h2>
+	<p class="text-muted">Update campaign information</p>
+	<Form Model="model" SubmitText="Save Changes" Error="Error" Saving="saving" OnValidSubmit="SubmitAsync" />
 }
 
 @code {
-    [Parameter] public int Id { get; set; }
+	[Parameter] public int Id { get; set; }
 
-    private Campaign? model;
-    private User? me;
-    private bool ready, isGm, saving;
-    private string? Error { get; set; }
+	private Campaign? model;
+	private User? me;
+	private bool ready, isGm, saving;
+	private string? Error { get; set; }
 
-    protected override async Task OnParametersSetAsync()
-    {
-        ready = false;
-        me = await Users.GetCurrentUserAsync();
-        if (me != null)
-        {
-            isGm = await Campaigns.IsGmAsync(Id, me.Id);
-            if (isGm) model = await Campaigns.GetAsync(Id);
-        }
-        ready = true;
-    }
+	protected override async Task OnParametersSetAsync()
+	{
+		ready = false;
+		me = await Users.GetCurrentUserAsync();
+		if (me != null)
+		{
+			isGm = await Campaigns.IsGmAsync(Id, me.Id);
+			if (isGm) model = await Campaigns.GetAsync(Id);
+		}
+		ready = true;
+	}
 
-    private async Task SubmitAsync()
-    {
-        if (me is null || model is null) return;
-        saving = true;
-        Error = null;
+	private async Task SubmitAsync()
+	{
+		if (me is null || model is null) return;
+		saving = true;
+		Error = null;
 
-        var result = await Campaigns.UpdateAsync(Id, model, me.Id);
-        switch (result)
-        {
-            case CampaignResult.Ok:
-                Nav.NavigateTo("/campaigns");
-                break;
-            case CampaignResult.Forbidden:
-                Error = "Only the campaign's GM can edit it.";
-                break;
-            default:
-                Error = "Campaign not found.";
-                break;
-        }
-        saving = false;
-    }
+		var result = await Campaigns.UpdateAsync(Id, model, me.Id);
+		switch (result)
+		{
+			case CampaignResult.Ok:
+				Nav.NavigateTo("/campaigns");
+				break;
+			case CampaignResult.Forbidden:
+				Error = "Only the campaign's GM can edit it.";
+				break;
+			default:
+				Error = "Campaign not found.";
+				break;
+		}
+		saving = false;
+	}
 }

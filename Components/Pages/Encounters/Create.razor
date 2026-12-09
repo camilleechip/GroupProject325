@@ -21,167 +21,169 @@
 @* gmCampaigns is null while the page is still loading *@
 @if (gmCampaigns is null)
 {
-    <p>Loading...</p>
+	<p>Loading...</p>
 }
 else if (gmCampaigns.Count == 0)
 {
-    @* Same rule as the old controller: you have to be a GM to make encounters *@
-    <p class="text-danger">You need to be the GM of a campaign before you can create encounters.</p>
-    <a href="/Campaign/Create" class="btn btn-primary">Create a Campaign</a>
-    <a href="/encounters" class="btn btn-secondary ms-2">Back to Encounters</a>
+	@* Same rule as the old controller: you have to be a GM to make encounters *@
+	<p class="text-danger">You need to be the GM of a campaign before you can create encounters.</p>
+	<a href="/Campaign/Create" class="btn btn-primary">Create a Campaign</a>
+	<a href="/encounters" class="btn btn-secondary ms-2">Back to Encounters</a>
 }
 else
 {
-    <div class="row">
-        <div class="col-md-6">
-            @* EditForm = Blazor's version of <form>.
-               Model is the Encounter being filled in.
-               OnValidSubmit only runs if the rules in Encounter.cs pass. *@
-            <EditForm Model="encounter" OnValidSubmit="SaveAsync">
-                @* Checks the [Required], [StringLength] and [Range] rules from Encounter.cs *@
-                <DataAnnotationsValidator />
-                <ValidationSummary class="text-danger mb-3" />
+	<div class="note-form">
+		@* EditForm = Blazor's version of <form>.
+				Model is the Encounter being filled in.
+				OnValidSubmit only runs if the rules in Encounter.cs pass. *@
+		<EditForm Model="encounter" OnValidSubmit="SaveAsync">
+			@* Checks the [Required], [StringLength] and [Range] rules from Encounter.cs *@
+			<DataAnnotationsValidator />
+			<ValidationSummary class="text-danger" />
 
-                @* Errors from our own checks (no campaign picked, not the GM, save failed) *@
-                @if (error is not null)
-                {
-                    <div class="text-danger mb-3">@error</div>
-                }
+			@* Errors from our own checks (no campaign picked, not the GM, save failed) *@
+			@if (error is not null)
+			{
+				<div class="text-danger">@error</div>
+			}
 
-                <div class="mb-3">
-                    <label for="campaign" class="form-label">Campaign *</label>
-                    @* Only campaigns you're the GM of. 0 means nothing picked yet *@
-                    <InputSelect id="campaign" @bind-Value="encounter.CampaignId" class="form-select">
-                        <option value="0">-- Choose a campaign --</option>
-                        @foreach (var campaign in gmCampaigns)
-                        {
-                            <option value="@campaign.Id">@campaign.Title</option>
-                        }
-                    </InputSelect>
-                </div>
+			<div class="form-field">
+				<label for="campaign" class="form-label">Campaign *</label>
+				@* Only campaigns you're the GM of. 0 means nothing picked yet *@
+				<InputSelect id="campaign" @bind-Value="encounter.CampaignId" class="form-select">
+					<option value="0">-- Choose a campaign --</option>
+					@foreach (var campaign in gmCampaigns)
+					{
+						<option value="@campaign.Id">@campaign.Title</option>
+					}
+				</InputSelect>
+			</div>
 
-                <div class="mb-3">
-                    <label for="title" class="form-label">Title *</label>
-                    <InputText id="title" @bind-Value="encounter.Title" class="form-control" placeholder="e.g. Goblin Ambush" />
-                    <ValidationMessage For="() => encounter.Title" class="text-danger" />
-                </div>
+			<div class="form-field">
+				<label for="title" class="form-label">Title *</label>
+				<InputText id="title" @bind-Value="encounter.Title" class="form-control" placeholder="e.g. Goblin Ambush" />
+				<ValidationMessage For="() => encounter.Title" class="text-danger" />
+			</div>
 
-                <div class="mb-3">
-                    <label for="description" class="form-label">Description</label>
-                    <InputTextArea id="description" @bind-Value="encounter.Description" class="form-control" rows="4" />
-                </div>
+			<div class="form-field">
+				<label for="description" class="form-label">Description</label>
+				<InputTextArea id="description" @bind-Value="encounter.Description" class="form-control" rows="8"
+											 placeholder="While following the dirt road through the rolling hills, the players failed to notice two groups of goblins hiding behind some haphazard barrels spilled along the roadside, or the tripwire strung between them..." />
+			</div>
 
-                <div class="mb-3">
-                    <label for="gold" class="form-label">Gold Reward</label>
-                    @* Whole gold pieces only, no decimals *@
-                    <InputNumber id="gold" @bind-Value="encounter.GoldReward" class="form-control" min="0" step="1" />
-                    <ValidationMessage For="() => encounter.GoldReward" class="text-danger" />
-                </div>
+			<div class="form-row">
+				<div class="form-field">
+					<label for="gold" class="form-label">Gold Reward</label>
+					@* Whole gold pieces only, no decimals *@
+					<InputNumber id="gold" @bind-Value="encounter.GoldReward" class="form-control" min="0" step="1" />
+					<ValidationMessage For="() => encounter.GoldReward" class="text-danger" />
+				</div>
 
-                <div class="mb-3">
-                    <label for="xp" class="form-label">XP Reward</label>
-                    <InputNumber id="xp" @bind-Value="encounter.XpReward" class="form-control" min="0" step="1" />
-                    <ValidationMessage For="() => encounter.XpReward" class="text-danger" />
-                </div>
+				<div class="form-field">
+					<label for="xp" class="form-label">XP Reward</label>
+					<InputNumber id="xp" @bind-Value="encounter.XpReward" class="form-control" min="0" step="1" />
+					<ValidationMessage For="() => encounter.XpReward" class="text-danger" />
+				</div>
+			</div>
 
-                @* Disabled while saving so a double-click can't create two encounters *@
-                <button type="submit" class="btn btn-primary" disabled="@saving">Create Encounter</button>
-                <a href="/encounters" class="btn btn-secondary ms-2">Back to Encounters</a>
-            </EditForm>
-        </div>
-    </div>
+			@* Disabled while saving so a double-click can't create two encounters *@
+			<br />
+			<button type="submit" class="btn btn-primary" disabled="@saving">Create Encounter</button>
+			<a href="/encounters" class="btn fmt-btn">Go Back</a>
+		</EditForm>
+	</div>
 }
 
 @code {
-    // The encounter being filled in by the form
-    private Encounter encounter = new();
+	// The encounter being filled in by the form
+	private Encounter encounter = new();
 
-    // Campaigns this user is the GM of (for the dropdown). null = still loading
-    private List<Campaign>? gmCampaigns;
+	// Campaigns this user is the GM of (for the dropdown). null = still loading
+	private List<Campaign>? gmCampaigns;
 
-    // Error message to show on the page, or null if there isn't one
-    private string? error;
+	// Error message to show on the page, or null if there isn't one
+	private string? error;
 
-    // True while saving, so the button is disabled
-    private bool saving;
+	// True while saving, so the button is disabled
+	private bool saving;
 
-    // Runs once when the page opens (like the GET Create() action)
-    protected override async Task OnInitializedAsync()
-    {
-        // Who is logged in? Not registered = go register first
-        var current = await CurrentUser.GetCurrentUserAsync();
-        if (current is null)
-        {
-            Nav.NavigateTo("/users/create");
-            return;
-        }
+	// Runs once when the page opens (like the GET Create() action)
+	protected override async Task OnInitializedAsync()
+	{
+		// Who is logged in? Not registered = go register first
+		var current = await CurrentUser.GetCurrentUserAsync();
+		if (current is null)
+		{
+			Nav.NavigateTo("/users/create");
+			return;
+		}
 
-        // Load every campaign where this user is the GM, for the dropdown
-        await using var db = await Factory.CreateDbContextAsync();
-        gmCampaigns = await db.Campaigns
-            .AsNoTracking()
-            .Where(c => c.Members.Any(m => m.UserId == current.Id && m.Role == CampaignRole.GM))
-            .OrderBy(c => c.Title)
-            .ToListAsync();
-    }
+		// Load every campaign where this user is the GM, for the dropdown
+		await using var db = await Factory.CreateDbContextAsync();
+		gmCampaigns = await db.Campaigns
+				.AsNoTracking()
+				.Where(c => c.Members.Any(m => m.UserId == current.Id && m.Role == CampaignRole.GM))
+				.OrderBy(c => c.Title)
+				.ToListAsync();
+	}
 
-    // Runs when the form is submitted and passes validation (like the POST Create() action)
-    private async Task SaveAsync()
-    {
-        error = null;
+	// Runs when the form is submitted and passes validation (like the POST Create() action)
+	private async Task SaveAsync()
+	{
+		error = null;
 
-        // The dropdown starts on 0 ("Choose a campaign"), so make sure one was picked
-        if (encounter.CampaignId == 0)
-        {
-            error = "Please choose a campaign.";
-            return;
-        }
+		// The dropdown starts on 0 ("Choose a campaign"), so make sure one was picked
+		if (encounter.CampaignId == 0)
+		{
+			error = "Please choose a campaign.";
+			return;
+		}
 
-        saving = true;
-        try
-        {
-            // Check again who's logged in (they could have logged out in another tab)
-            var current = await CurrentUser.GetCurrentUserAsync();
-            if (current is null)
-            {
-                Nav.NavigateTo("/users/create");
-                return;
-            }
+		saving = true;
+		try
+		{
+			// Check again who's logged in (they could have logged out in another tab)
+			var current = await CurrentUser.GetCurrentUserAsync();
+			if (current is null)
+			{
+				Nav.NavigateTo("/users/create");
+				return;
+			}
 
-            await using var db = await Factory.CreateDbContextAsync();
+			await using var db = await Factory.CreateDbContextAsync();
 
-            // The campaign comes from the form, so double-check this user really is its GM
-            var isGm = await db.CampaignMembers.AnyAsync(m =>
-                m.CampaignId == encounter.CampaignId &&
-                m.UserId == current.Id &&
-                m.Role == CampaignRole.GM);
-            if (!isGm)
-            {
-                error = "Only the campaign's GM can create encounters for it.";
-                return;
-            }
+			// The campaign comes from the form, so double-check this user really is its GM
+			var isGm = await db.CampaignMembers.AnyAsync(m =>
+					m.CampaignId == encounter.CampaignId &&
+					m.UserId == current.Id &&
+					m.Role == CampaignRole.GM);
+			if (!isGm)
+			{
+				error = "Only the campaign's GM can create encounters for it.";
+				return;
+			}
 
-            // Fill in the parts the form doesn't ask for
-            encounter.CreatedByUserId = current.Id;
-            encounter.CreatedAt = DateTime.UtcNow;
-            encounter.UpdatedAt = encounter.CreatedAt;
+			// Fill in the parts the form doesn't ask for
+			encounter.CreatedByUserId = current.Id;
+			encounter.CreatedAt = DateTime.UtcNow;
+			encounter.UpdatedAt = encounter.CreatedAt;
 
-            // Save the new encounter
-            db.Encounters.Add(encounter);
-            await db.SaveChangesAsync();
+			// Save the new encounter
+			db.Encounters.Add(encounter);
+			await db.SaveChangesAsync();
 
-            // Open the new encounter's Blazor Details page
-            Nav.NavigateTo($"/encounters/{encounter.Id}");
-        }
-        catch (DbUpdateException)
-        {
-            // Show a friendly message instead of crashing
-            error = "Something went wrong saving the encounter. Please try again.";
-        }
-        finally
-        {
-            // Turn the button back on
-            saving = false;
-        }
-    }
+			// Open the new encounter's Blazor Details page
+			Nav.NavigateTo($"/encounters/{encounter.Id}");
+		}
+		catch (DbUpdateException)
+		{
+			// Show a friendly message instead of crashing
+			error = "Something went wrong saving the encounter. Please try again.";
+		}
+		finally
+		{
+			// Turn the button back on
+			saving = false;
+		}
+	}
 }

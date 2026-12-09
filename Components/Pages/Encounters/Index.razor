@@ -24,78 +24,81 @@
 
 @* New Encounter opens the Blazor Create page (Create.razor).
    It used to go to the MVC page at /Encounter/Create *@
-<p><a href="/encounters/create" class="btn btn-primary">New Encounter</a></p>
+<p>Players often earn rewards from overcoming challenges, often in the form of money, experience, and treasure. Select
+	the new encounter button to record the rewards of an encounter, or view the details of previous encounters below.</p>
+	<p><a href="/encounters/create" class="btn btn-primary">New Encounter</a></p>
+	<br />
 
-@* encounters is null while the data is still loading *@
-@if (encounters is null)
-{
-    <p>Loading...</p>
-}
-else if (encounters.Count == 0)
-{
-    <p>No encounters yet. Click "New Encounter" to make the first one.</p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Title</th>
-                <th>Campaign</th>
-                <th>Gold</th>
-                <th>XP</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @* One row per encounter *@
-            @foreach (var encounter in encounters)
-            {
-                <tr>
-                    <td>@encounter.Title</td>
-                    <td>@encounter.Campaign?.Title</td>
-                    @* N0 = whole number with commas, like 4,500 *@
-                    <td>@encounter.GoldReward.ToString("N0")</td>
-                    <td>@encounter.XpReward</td>
-                    <td>@(encounter.RewardsApplied ? "Applied" : "Not applied")</td>
-                    <td>@encounter.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</td>
-                    @* Opens the Blazor Details page (Details.razor) *@
-                    <td><a href="/encounters/@encounter.Id">Details</a></td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
+	@* encounters is null while the data is still loading *@
+	@if (encounters is null)
+	{
+		<p>Loading...</p>
+	}
+	else if (encounters.Count == 0)
+	{
+		<p>No encounters yet. Click "New Encounter" to make the first one.</p>
+	}
+	else
+	{
+		<table class="table">
+			<thead>
+				<tr>
+					<th>Title</th>
+					<th>Campaign</th>
+					<th>Gold</th>
+					<th>XP</th>
+					<th>Status</th>
+					<th>Created</th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody>
+				@* One row per encounter *@
+				@foreach (var encounter in encounters)
+				{
+					<tr>
+						<td>@encounter.Title</td>
+						<td>@encounter.Campaign?.Title</td>
+						@* N0 = whole number with commas, like 4,500 *@
+						<td class="number">@encounter.GoldReward.ToString("N0")</td>
+						<td class="number">@encounter.XpReward</td>
+						@* <td>@(encounter.RewardsApplied ? "Applied" : "Not applied")</td> *@
+						<td>@encounter.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</td>
+						@* Opens the Blazor Details page (Details.razor) *@
+						<td><a class="u-no-decorate" href="/encounters/@encounter.Id">Details</a></td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
 
 @code {
-    // The encounters to show. Starts as null so the page can show "Loading..."
-    private List<Encounter>? encounters;
+	// The encounters to show. Starts as null so the page can show "Loading..."
+	private List<Encounter>? encounters;
 
-    // Runs once when the page opens (like the controller's Index() action)
-    protected override async Task OnInitializedAsync()
-    {
-        // Who is logged in?
-        var current = await CurrentUser.GetCurrentUserAsync();
+	// Runs once when the page opens (like the controller's Index() action)
+	protected override async Task OnInitializedAsync()
+	{
+		// Who is logged in?
+		var current = await CurrentUser.GetCurrentUserAsync();
 
-        // Signed in with Google but never registered? Send them to the register page
-        if (current is null)
-        {
-            Nav.NavigateTo("/users/create");
-            return;
-        }
+		// Signed in with Google but never registered? Send them to the register page
+		if (current is null)
+		{
+			Nav.NavigateTo("/users/create");
+			return;
+		}
 
-        // Open a database connection just for this page.
-        // "await using" closes it automatically when we're done.
-        await using var db = await Factory.CreateDbContextAsync();
+		// Open a database connection just for this page.
+		// "await using" closes it automatically when we're done.
+		await using var db = await Factory.CreateDbContextAsync();
 
-        // Only show encounters from campaigns this user is in (as GM or player)
-        encounters = await db.Encounters
-            .AsNoTracking()                 // read-only, so EF Core doesn't need to track changes
-            .Include(e => e.Campaign)       // load the campaign so we can show its name
-            .Where(e => e.Campaign!.Members.Any(m => m.UserId == current.Id))
-            .OrderByDescending(e => e.CreatedAt)   // newest first
-            .ToListAsync();
-    }
+		// Only show encounters from campaigns this user is in (as GM or player)
+		encounters = await db.Encounters
+				.AsNoTracking() // read-only, so EF Core doesn't need to track changes
+				.Include(e => e.Campaign) // load the campaign so we can show its name
+				.Where(e => e.Campaign!.Members.Any(m => m.UserId == current.Id))
+				.OrderByDescending(e => e.CreatedAt) // newest first
+				.ToListAsync();
+	}
 }

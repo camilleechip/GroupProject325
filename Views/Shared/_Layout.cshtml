@@ -128,55 +128,49 @@
 	</header>
 
 	<nav class="site-nav">
-		<div class="container-fluid">
-			<a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Group 325</a>
-			<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
-							aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-				<span class="navbar-toggler-icon"></span>
-			</button>
-			<div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-				<ul class="navbar-nav flex-grow-1">
+		<div class="site-nav-group">
+			<ul id="primary-nav">
+				<li class="nav-item"><a href="/">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#icon-home"></use>
+					</svg> Home
+				</a></li>
+				<li class="nav-item"><a href="/campaigns">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#icon-file-text"></use>
+					</svg>Campaigns
+				</a></li>
+				<li class="nav-item"><a href="/Inventory">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#icon-file-text"></use>
+					</svg>Inventory
+				</a></li>
+				<li class="nav-item"><a href="/encounters">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#icon-file-text"></use>
+					</svg>Encounters
+				</a></li>
+
+				@if (User.Identity?.IsAuthenticated == true)
+				{
 					<li class="nav-item">
-						<a class="nav-link text-dark" href="/">Home</a>
-					</li>
-					<li class="nav-item">
-						<a class="nav-link text-dark" href="/campaigns">Campaigns</a>
-					</li>
-					@* <li class="nav-item">
-							<a class="nav-link text-dark" href="/dashboard">Dashboard</a>
-						</li> *@
-					<li class="nav-item">
-						<a class="nav-link text-dark" asp-area="" asp-controller="Inventory" asp-action="Index">Inventory</a>
-					</li>
-					@* Encounters page: list of encounters (Blazor page: Components/Pages/Encounters/Index.razor) *@
-					<li class="nav-item">
-						<a class="nav-link text-dark" href="/encounters">
-							Encounters
+						<a class="nav-link text-dark" href="/me">
+							Account
 						</a>
 					</li>
-
-					@if (User.Identity?.IsAuthenticated == true)
-					{
-						<li class="nav-item">
-							<a class="nav-link text-dark" href="/me">
-								Account
-							</a>
-						</li>
-						<li class="nav-item">
-							<form asp-controller="Account" asp-action="Logout" method="post"
-										style="display:inline; margin:0; padding:0;">
-								<button type="submit" class="nav-link text-dark">Logout</button>
-							</form>
-						</li>
-					}
-					else
-					{
-						<li class="nav-item">
-							<a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Login</a>
-						</li>
-					}
-				</ul>
-			</div>
+					<li class="nav-item">
+						<form asp-controller="Account" asp-action="Logout" method="post" style="display:inline; margin:0; padding:0;">
+							<button type="submit" class="nav-link text-dark">Logout</button>
+						</form>
+					</li>
+				}
+				else
+				{
+					<li class="nav-item">
+						<a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Login</a>
+					</li>
+				}
+			</ul>
 		</div>
 	</nav>
 
@@ -196,8 +190,6 @@
 			</a>
 		</div>
 	</footer>
-	<script src="~/lib/jquery/dist/jquery.min.js"></script>
-	<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 	<script src="~/js/site.js" asp-append-version="true"></script>
 	@await RenderSectionAsync("Scripts", required: false)
 </body>
