@@ -178,27 +178,41 @@ public class CampaignService(IDbContextFactory<LedgerContext> factory)
         return CampaignResult.Ok;
     }
 
+
     public async Task<CampaignResult> DeleteAsync(int id, Guid userId)
     {
+        // Create a separate DbContext for this database operation.
         await using var db = await factory.CreateDbContextAsync();
 
-        if (!await IsGmAsync(db, id, userId)) return CampaignResult.Forbidden;
+        // Verify that the user is the GM before allowing campaign deletion.
+        if (!await IsGmAsync(db, id, userId))
+            return CampaignResult.Forbidden;
 
         var campaign = await db.Campaigns.FindAsync(id);
-        if (campaign == null) return CampaignResult.Ok; // already gone
+
+        // Return NotFound if the campaign no longer exists.
+        if (campaign == null)
+            return CampaignResult.NotFound;
 
         try
         {
+            // Mark the campaign for deletion.
             db.Campaigns.Remove(campaign);
+
+            // Apply the deletion to the database.
             await db.SaveChangesAsync();
+
             return CampaignResult.Ok;
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex)
         {
-            // Most likely a foreign key (e.g. a campaign inventory that still has items).
+            // Log database errors, such as foreign key constraint violations.
+            Console.WriteLine($"Campaign delete database error: {ex}");
+
             return CampaignResult.Failed;
         }
     }
+
 
     // ---------- Members ----------
 
