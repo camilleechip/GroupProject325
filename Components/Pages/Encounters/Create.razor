@@ -12,7 +12,7 @@
 
 @* Factory = database, CurrentUser = who's logged in, Nav = move to another page *@
 @inject IDbContextFactory<LedgerContext> Factory
-@inject CurrentUserService CurrentUser
+@inject UserService CurrentUser
 @inject NavigationManager Nav
 
 <PageTitle>New Encounter</PageTitle>

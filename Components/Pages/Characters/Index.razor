@@ -2,13 +2,13 @@
 @rendermode InteractiveServer
 @attribute [Authorize]
 @inject IDbContextFactory<LedgerContext> Factory
-@inject CurrentUserService CurrentUser
+@inject UserService CurrentUser
 @inject NavigationManager Nav
 
 <PageTitle>My Characters</PageTitle>
 <h1>My Characters</h1>
 
-<p><a href="/characters/create">New character</a></p>
+<p><a href="/characters/create" class="btn btn-primary">New character</a></p>
 
 @if (characters is null)
 {

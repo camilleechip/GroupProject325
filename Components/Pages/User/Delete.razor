@@ -1,8 +1,8 @@
 @page "/users/delete/{Id:guid}"
 @rendermode InteractiveServer
 @attribute [Authorize]
-@inject IDbContextFactory<LedgerContext> Factory
-@inject CurrentUserService CurrentUser
+@inject UserService CurrentUser
+@inject CampaignService Campaigns
 @inject NavigationManager Nav
 
 <PageTitle>Delete Account</PageTitle>
@@ -18,9 +18,6 @@ else if (user is null)
 }
 else
 {
-    <h3 class="error">Are you sure you want to delete your account?</h3>
-    <p>Your inventory will be deleted with it, and you will be signed out.</p>
-
     <dl class="details">
         <dt>User Name</dt>
         <dd>@user.UserName</dd>
@@ -29,8 +26,87 @@ else
         <dd>@user.Email</dd>
     </dl>
 
-    <button type="button" class="button button-danger" @onclick="DeleteAsync">Delete</button>
-    <a href="/users/@user.Id" class="button button-secondary">Cancel</a>
+    <hr />
+
+    <section class="danger-zone">
+        <h2>Danger Zone</h2>
+
+        <p>
+            Deleting your account permanently removes your profile,
+            characters, and personal inventory.
+        </p>
+
+        <p>
+            Your campaign memberships will be removed. Encounters and
+            their rewards will remain.
+        </p>
+
+        @if (gmCampaigns.Count > 0)
+        {
+            <h3>Campaigns You Manage</h3>
+
+            <p>
+                Before deleting your account, choose what should happen
+                to each campaign you manage.
+            </p>
+
+            @foreach (var info in gmCampaigns)
+            {
+                <div class="field" @key="info.Campaign.Id">
+                    <label>@info.Campaign.Title</label>
+
+                    <select @bind="campaignDecisions[info.Campaign.Id]">
+                        <option value="">Choose an action</option>
+
+                        @foreach (var member in info.Members)
+                        {
+                            <option value="@member.UserId.ToString()">
+                                Transfer to @(member.User?.UserName ?? "Unknown member")
+                            </option>
+                        }
+
+                        <option value="delete">Delete this campaign</option>
+                    </select>
+                </div>
+            }
+        }
+        else
+        {
+            <p>You don't currently manage any campaigns.</p>
+        }
+
+        @if (accountError is not null)
+        {
+            <div class="error">@accountError</div>
+        }
+
+        @if (!showDeleteConfirmation)
+        {
+            <button type="button" class="button button-danger" @onclick="() => showDeleteConfirmation = true">
+                Delete Account
+            </button>
+        }
+        else
+        {
+            <p class="error">
+                Are you sure you want to permanently delete your account?
+                This action cannot be undone.
+            </p>
+
+            <button type="button" class="button button-danger" disabled="@accountDeleting" @onclick="ConfirmDeleteAccountAsync">
+                @(accountDeleting ? "Deleting..." : "Yes, Delete My Account")
+            </button>
+
+            <button type="button" class="button button-secondary" disabled="@accountDeleting"
+                    @onclick="() => showDeleteConfirmation = false">
+                Cancel
+            </button>
+        }
+
+        <p>
+            <a href="/users/@Id" class="button button-secondary">Cancel</a>
+        </p>
+    </section>
 }
 
 @code {
@@ -38,28 +114,110 @@ else
 
     private User? user;
     private bool loading = true;
+    private bool showDeleteConfirmation;
+    private bool accountDeleting;
+
+    private string? accountError;
+
+    private List<GmCampaignInfo> gmCampaigns = new();
+    private Dictionary<int, string> campaignDecisions = new();
 
     protected override async Task OnInitializedAsync()
     {
         var current = await CurrentUser.GetCurrentUserAsync();
+
         user = current is not null && current.Id == Id ? current : null;
+
+        if (user is not null)
+        {
+            gmCampaigns = await Campaigns.GetGmCampaignsAsync(user.Id);
+
+            foreach (var info in gmCampaigns)
+            {
+                campaignDecisions[info.Campaign.Id] = "";
+            }
+        }
+
         loading = false;
     }
 
-    private async Task DeleteAsync()
+    private async Task ConfirmDeleteAccountAsync()
     {
+        accountError = null;
+
         var current = await CurrentUser.GetCurrentUserAsync();
-        if (current is null || current.Id != Id) return;
 
-        await using var db = await Factory.CreateDbContextAsync();
-        var toDelete = await db.Users.FindAsync(Id);
-        if (toDelete is null) return;
+        if (current is null || current.Id != Id)
+        {
+            accountError = "Unable to verify your account.";
+            return;
+        }
 
-        db.Users.Remove(toDelete);
-        await db.SaveChangesAsync();
+        // Make sure every managed campaign has a decision.
+        foreach (var info in gmCampaigns)
+        {
+            if (!campaignDecisions.TryGetValue(info.Campaign.Id, out var decision) ||
+                string.IsNullOrWhiteSpace(decision))
+            {
+                accountError = $"Choose an action for {info.Campaign.Title}.";
+                return;
+            }
 
-        // Full page load so the sign-out endpoint runs as a real
-        // HTTP request
+            if (decision != "delete" &&
+                (!Guid.TryParse(decision, out var newGmId) ||
+                 !info.Members.Any(m => m.UserId == newGmId)))
+            {
+                accountError = $"The selected replacement GM for {info.Campaign.Title} is invalid.";
+                return;
+            }
+        }
+
+        accountDeleting = true;
+
+        // Resolve each campaign before deleting the account.
+        foreach (var info in gmCampaigns)
+        {
+            var decision = campaignDecisions[info.Campaign.Id];
+
+            if (decision == "delete")
+            {
+                var result = await Campaigns.DeleteAsync(
+                    info.Campaign.Id, current.Id);
+
+                if (result != CampaignResult.Ok)
+                {
+                    accountError = $"Could not delete {info.Campaign.Title}. Please try again.";
+                    accountDeleting = false;
+                    return;
+                }
+            }
+            else
+            {
+                var newGmId = Guid.Parse(decision);
+
+                var result = await Campaigns.TransferGmAsync(
+                    info.Campaign.Id, current.Id, newGmId);
+
+                if (!result.Ok)
+                {
+                    accountError = result.Message;
+                    accountDeleting = false;
+                    return;
+                }
+            }
+        }
+
+        // Delete the account after all campaigns are resolved.
+        var outcome = await CurrentUser.DeleteAccountAsync();
+
+        if (!outcome.Success)
+        {
+            accountError = outcome.Message;
+            accountDeleting = false;
+            return;
+        }
+
+        // Sign out using the existing HTTP logout endpoint.
         Nav.NavigateTo("/account/logout", forceLoad: true);
     }
 }

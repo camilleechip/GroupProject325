@@ -3,7 +3,7 @@
 @attribute [Authorize]
 @using System.ComponentModel.DataAnnotations
 @inject IDbContextFactory<LedgerContext> Factory
-@inject CurrentUserService CurrentUser
+@inject UserService CurrentUser
 @inject NavigationManager Nav
 
 <PageTitle>Edit Character</PageTitle>
@@ -45,7 +45,7 @@ else
         }
 
         <button type="submit" class="btn btn-primary">Save</button>
-        <a href="/characters">Back to list</a>
+        <a href="/characters" class="button">Back to list</a>
     </EditForm>
 }
 

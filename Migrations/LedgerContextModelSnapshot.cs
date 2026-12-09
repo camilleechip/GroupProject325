@@ -166,7 +166,7 @@ namespace GroupProject325.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("CreatedByUserId")
+                    b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Description")
@@ -447,8 +447,7 @@ namespace GroupProject325.Migrations
                     b.HasOne("GroupProject325.Models.User", null)
                         .WithMany("Encounters")
                         .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Campaign");
                 });

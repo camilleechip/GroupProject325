@@ -1,0 +1,80 @@
+@page "/campaigns/{Id:int}"
+@rendermode InteractiveServer
+@inject CampaignService Campaigns
+@inject UserService Users
+@inject NavigationManager Nav
+
+<PageTitle>Campaign Details</PageTitle>
+
+@if (loading)
+{
+    <p>Loading...</p>
+}
+else if (campaign is null)
+{
+    <div class="alert alert-warning">Campaign not found.</div>
+    <a href="/campaigns" class="btn btn-secondary">Back to Campaigns</a>
+}
+else
+{
+    <h2>@campaign.Title</h2>
+    <p class="text-muted">Campaign Details</p>
+
+    <div class="card p-3 mb-3">
+        <dl class="row">
+            <dt class="col-sm-3">Title</dt>
+            <dd class="col-sm-9">@campaign.Title</dd>
+
+            <dt class="col-sm-3">Game Master</dt>
+            <dd class="col-sm-9">@campaign.GameMaster</dd>
+
+            <dt class="col-sm-3">TTRPG System</dt>
+            <dd class="col-sm-9"><span class="badge bg-secondary">@campaign.System</span></dd>
+
+            <dt class="col-sm-3">Description</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(campaign.Description) ? "No description provided." :
+                            campaign.Description)</dd>
+
+                <dt class="col-sm-3">Created At</dt>
+                <dd class="col-sm-9">@campaign.CreatedAt.ToLocalTime().ToString("f")</dd>
+
+                @if (campaign.UpdatedAt.HasValue)
+                {
+                    <dt class="col-sm-3">Last Updated</dt>
+                    <dd class="col-sm-9">@campaign.UpdatedAt.Value.ToLocalTime().ToString("f")</dd>
+                }
+            </dl>
+        </div>
+
+        <div>
+            @if (isGm)
+            {
+                <a href="/campaigns/@campaign.Id/edit" class="btn btn-primary">Edit</a>
+            }
+            <a href="/campaigns" class="btn btn-secondary">Back to Campaigns</a>
+            <AuthorizeView>
+                @* CampaignInventory is still an MVC page, so force a full page load. *@
+                <a href="/CampaignInventory/Details/@campaign.Id" class="btn btn-secondary">View Inventory</a>
+            </AuthorizeView>
+        </div>
+    }
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Campaign? campaign;
+    private bool isGm;
+    private bool loading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        campaign = await Campaigns.GetAsync(Id);
+
+        var me = await Users.GetCurrentUserAsync();
+        isGm = campaign != null && me != null && await Campaigns.IsGmAsync(Id, me.Id);
+        loading = false;
+    }
+
+    private void OpenInventory() => Nav.NavigateTo($"/CampaignInventory/Details/{Id}", forceLoad: true);
+}

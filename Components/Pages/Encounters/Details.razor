@@ -9,7 +9,7 @@
 @attribute [Authorize]
 
 @inject IDbContextFactory<LedgerContext> Factory
-@inject CurrentUserService CurrentUser
+@inject UserService CurrentUser
 @inject NavigationManager Nav
 
 <PageTitle>@(encounter?.Title ?? "Encounter")</PageTitle>

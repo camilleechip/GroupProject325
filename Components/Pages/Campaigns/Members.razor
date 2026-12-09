@@ -1,0 +1,127 @@
+@page "/campaigns/{Id:int}/members"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject CampaignService Campaigns
+@inject UserService Users
+
+<PageTitle>Campaign Members</PageTitle>
+
+@if (!ready)
+{
+    <p>Loading...</p>
+}
+else if (campaign is null)
+{
+    <div class="alert alert-warning">Campaign not found.</div>
+    <a href="/campaigns" class="btn btn-outline-secondary">Back to Campaigns</a>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>@campaign.Title &ndash; Members</h2>
+        <a href="/campaigns" class="btn btn-outline-secondary">Back to Campaigns</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(messageIsError ? "alert-danger" : "alert-success")">@message</div>
+    }
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var m in members)
+            {
+                <tr>
+                    <td>@m.User?.UserName</td>
+                    <td>@m.Role</td>
+                    <td>
+                        @if (isGm && m.Role != CampaignRole.GM)
+                        {
+                            <button type="button" class="btn btn-sm btn-danger"
+                                    @onclick="() => RemoveAsync(m.UserId)">Remove</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (isGm)
+    {
+        <h4 class="mt-4">Add a member</h4>
+        <div class="row g-2 align-items-center">
+            <div class="col-auto">
+                <input class="form-control" placeholder="Username" @bind="username" @bind:event="oninput" />
+            </div>
+            <div class="col-auto">
+                <select class="form-select" @bind="newRole">
+                    @foreach (var r in assignableRoles)
+                    {
+                        <option value="@r">@r</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-primary" disabled="@string.IsNullOrWhiteSpace(username)"
+                        @onclick="AddAsync">Add</button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Campaign? campaign;
+    private List<CampaignMember> members = new();
+    private User? me;
+    private bool ready, isGm, messageIsError;
+    private string? message;
+    private string username = "";
+    private CampaignRole newRole = CampaignRole.Member;
+
+    // GM can't be added through the form
+    private readonly CampaignRole[] assignableRoles =
+        Enum.GetValues<CampaignRole>().Where(r => r != CampaignRole.GM).ToArray();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        ready = false;
+        campaign = await Campaigns.GetAsync(Id);
+        me = await Users.GetCurrentUserAsync();
+        if (campaign != null)
+        {
+            members = await Campaigns.GetMembersAsync(Id);
+            isGm = me != null && await Campaigns.IsGmAsync(Id, me.Id);
+        }
+        ready = true;
+    }
+
+    private async Task AddAsync()
+    {
+        if (me is null) return;
+        var outcome = await Campaigns.AddMemberAsync(Id, me.Id, username.Trim(), newRole);
+        await ShowAsync(outcome);
+        if (outcome.Ok) username = "";
+    }
+
+    private async Task RemoveAsync(Guid userId)
+    {
+        if (me is null) return;
+        await ShowAsync(await Campaigns.RemoveMemberAsync(Id, me.Id, userId));
+    }
+
+    private async Task ShowAsync(MemberOutcome outcome)
+    {
+        message = outcome.Message;
+        messageIsError = !outcome.Ok;
+        members = await Campaigns.GetMembersAsync(Id);
+    }
+}

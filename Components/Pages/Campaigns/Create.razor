@@ -1,0 +1,63 @@
+@page "/campaigns/create"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject CampaignService Campaigns
+@inject UserService Users
+@inject NavigationManager Nav
+
+<PageTitle>Create Campaign</PageTitle>
+
+<h2>Create Campaign</h2>
+<p class="text-muted">Start a new tabletop role-playing campaign ledger.</p>
+
+@if (!ready)
+{
+    <p>Loading...</p>
+}
+else if (me is null)
+{
+    <div class="alert alert-warning">
+        We couldn't find your account. Please finish setting up your account before creating a campaign.
+    </div>
+}
+else
+{
+    <Form Model="model" SubmitText="Create Campaign" Saving="saving" Error="Error" LockGameMaster="true"
+          OnValidSubmit="SubmitAsync" />
+}
+
+@code {
+    private readonly Campaign model = new();
+    private User? me;
+    private bool ready, saving;
+    private string? Error { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        me = await Users.GetCurrentUserAsync();
+        if (me != null)
+        {
+            model.GameMaster = me.UserName; // locked to the current user
+        }
+        ready = true;
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (me is null) return;
+
+        model.GameMaster = me.UserName; // re-assert in case the field was tampered with
+        saving = true;
+        Error = null;
+        try
+        {
+            await Campaigns.CreateAsync(model, me.Id);
+            Nav.NavigateTo("/campaigns");
+        }
+        catch (Exception)
+        {
+            Error = "Something went wrong saving the campaign. Please try again.";
+            saving = false;
+        }
+    }
+}

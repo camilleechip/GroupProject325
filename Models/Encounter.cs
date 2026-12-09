@@ -48,7 +48,8 @@ public class Encounter
     // The id of the GM who created this encounter.
     // User uses a Guid for its id, so this is a Guid.
     // The link to User is set up in LedgerContext (User -> Encounters).
-    public Guid CreatedByUserId { get; set; }
+    // Nullable so encounter history can remain after its creator deletes their account.
+    public Guid? CreatedByUserId { get; set; }
 
     // The items this encounter gives out, like a sword or a bag of gems.
     // One encounter can give out many items.

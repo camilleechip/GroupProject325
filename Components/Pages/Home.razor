@@ -1,0 +1,164 @@
+@page "/"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using GroupProject325.Models
+@using GroupProject325.Services
+@inject DashboardService DashboardSvc
+@inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Home</PageTitle>
+
+@if (loading)
+{
+    <p>Loading...</p>
+}
+else if (!isAuthenticated)
+{
+    <!-- Public Homepage -->
+    <div class="text-center">
+        <h1 class="display-4">Better manage your tabletop games today!</h1>
+        <p>Keep your campaign inventory and resources organized with Tabletop Ledger.</p>
+        <p>Sign in to access your dashboard and manage your campaigns, characters, and more.</p>
+        
+    </div>
+}
+else if (model is not null)
+{
+    <!-- Dashboard -->
+    <section class="card-group" aria-labelledby="dashboard-heading">
+        <h2 id="dashboard-heading">Welcome back, @model.UserName</h2>
+
+        @if (!model.Campaigns.Any())
+        {
+            <p>You are not in any campaigns yet. Start one below.</p>
+        }
+        else
+        {
+            <div class="cards">
+                @foreach (var campaign in model.Campaigns)
+                {
+                    <article class="card" @key="campaign.CampaignId">
+                        <h3>@campaign.Title</h3>
+                        <span class="card-tag">@campaign.Role</span>
+                        <p>@campaign.System</p>
+                        <ul>
+                            <li>Members: @campaign.MemberCount</li>
+                            <li>Encounters: @campaign.EncounterCount</li>
+                            <li>Gold earned: @campaign.GoldEarned.ToString("N2")</li>
+                            <li>XP earned: @campaign.XpEarned</li>
+                        </ul>
+                        <div class="card-footer">
+                            <a href="/campaigns/@campaign.CampaignId" data-enhance-nav="false"
+                               aria-label="Open @campaign.Title">Open</a>
+                            <a href="/encounters">Encounters</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="card-group" aria-labelledby="navigation-heading">
+        <h2 id="navigation-heading">Explore</h2>
+
+        <div class="cards">
+            <article class="card">
+                <h3>Create a Campaign</h3>
+                <p>Start a new campaign and invite others to join.</p>
+                <div class="card-footer">
+                    <a href="/campaigns/create" data-enhance-nav="false">
+                        Create Campaign
+                    </a>
+                </div>
+            </article>
+
+            <article class="card">
+                <h3>Your Account</h3>
+                <p>View and manage your account information.</p>
+                <div class="card-footer">
+                    <a href="/me" data-enhance-nav="false">
+                        View Account
+                    </a>
+                </div>
+            </article>
+
+            <article class="card">
+                <h3>Characters</h3>
+                <p>View and manage your characters.</p>
+                <div class="card-footer">
+                    <a href="/characters" data-enhance-nav="false">
+                        View Characters
+                    </a>
+                </div>
+            </article>
+        </div>
+    </section>
+}
+
+@code {
+    private DashboardViewModel? model;
+    @* private readonly StartCampaignInput input = new();
+    private bool saving; *@
+    private bool loading = true;
+    private bool isAuthenticated;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+
+        isAuthenticated = authState.User.Identity?.IsAuthenticated == true;
+
+        if (isAuthenticated)
+        {
+            await LoadAsync();
+        }
+
+        loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        model = await DashboardSvc.GetDashboardAsync();
+
+        if (model is null)
+        {
+            // Signed in but not registered.
+            Nav.NavigateTo("/Users/Create", forceLoad: true);
+        }
+    }
+
+    @* private async Task StartCampaign()
+    {
+        saving = true;
+
+        try
+        {
+            if (!await DashboardSvc.StartCampaignAsync(input.Title, input.System))
+            {
+                Nav.NavigateTo("/Users/Create", forceLoad: true);
+                return;
+            }
+
+            input.Title = string.Empty;
+            input.System = "System-Agnostic";
+
+            await LoadAsync();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private class StartCampaignInput
+    {
+        [Required(ErrorMessage = "Please enter a campaign title.")]
+        [StringLength(100, ErrorMessage = "Title must be 100 characters or fewer.")]
+        public string Title { get; set; } = string.Empty;
+
+        [StringLength(100, ErrorMessage = "System must be 100 characters or fewer.")]
+        public string? System { get; set; } = "System-Agnostic";
+    } *@
+}

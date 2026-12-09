@@ -16,7 +16,7 @@
    CurrentUser - finds who's logged in (instead of GetCurrentUserAsync() in the controller)
    Nav         - moves to another page (instead of RedirectToAction) *@
 @inject IDbContextFactory<LedgerContext> Factory
-@inject CurrentUserService CurrentUser
+@inject UserService CurrentUser
 @inject NavigationManager Nav
 
 <PageTitle>Encounters</PageTitle>
