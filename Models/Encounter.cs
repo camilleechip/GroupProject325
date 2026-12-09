@@ -12,7 +12,7 @@ public class Encounter
 
     // The name of the encounter, like "Goblin Ambush" or "Dragon's Hoard".
     // The GM must fill this in. It can't be longer than 100 characters.
-    [Required]
+    [Required(ErrorMessage = "Please give the encounter a title.")]
     [StringLength(100)]
     public string Title { get; set; } = string.Empty;
 
