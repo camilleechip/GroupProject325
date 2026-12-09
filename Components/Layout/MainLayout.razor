@@ -84,7 +84,8 @@
 	</details>
 
 	<div class="burger-menu">
-		<button type="button" @onclick="ToggleMenu">&#8801;</button>
+		<button type="button" @onclick="ToggleMenu" aria-label="Toggle navigation menu"
+						aria-expanded="@isMenuOpen">&#8801;</button>
 	</div>
 </header>
 
@@ -124,7 +125,7 @@
 				</Authorized>
 				<NotAuthorized>
 					<li class="nav-item">
-						<a href="/Home/Login">Login</a>
+						<a href="/Account/Login">Login</a>
 					</li>
 				</NotAuthorized>
 			</AuthorizeView>
