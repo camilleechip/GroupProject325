@@ -6,63 +6,64 @@
 
 @if (loading)
 {
-    <p>Loading...</p>
+	<p>Loading...</p>
 }
 else if (character is null)
 {
-    <PageTitle>Character</PageTitle>
-    <p class="text-danger">Character not found.</p>
+	<PageTitle>Character</PageTitle>
+	<p class="text-danger">Character not found.</p>
 }
 else if (forbidden)
 {
-    <PageTitle>Character</PageTitle>
-    <p class="text-danger">You don't have access to this character.</p>
+	<PageTitle>Character</PageTitle>
+	<p class="text-danger">You don't have access to this character.</p>
 }
 else
 {
-    <PageTitle>@character.Name</PageTitle>
-    <h1>@character.Name</h1>
+	<PageTitle>@character.Name</PageTitle>
+	<h1>@character.Name</h1>
 
-    <dl class="row">
-        <dt class="col-sm-2">Player</dt>
-        <dd class="col-sm-10">@character.User?.UserName</dd>
+	<dl>
+		<dt>Player</dt>
+		<dd>@character.User?.UserName</dd>
 
-        <dt class="col-sm-2">Description</dt>
-        <dd class="col-sm-10" style="white-space: pre-wrap;">@(string.IsNullOrWhiteSpace(character.Description) ? "No description yet." : character.Description)</dd>
-    </dl>
-}
+		<dt>Description</dt>
+		<dd style="white-space: pre-wrap;">@(string.IsNullOrWhiteSpace(character.Description) ? "No description yet." :
+								character.Description)</dd>
+		</dl>
+	}
 
-<a href="/characters" class="button">Back to my characters</a>
+<a href="/characters" class="btn fmt-btn">Go Back to My Characters</a>
 
 @code {
-    [Parameter] public int Id { get; set; }
+	[Parameter] public int Id { get; set; }
 
-    private Character? character;
-    private bool loading = true;
-    private bool forbidden;
+	private Character? character;
+	private bool loading = true;
+	private bool forbidden;
 
-    protected override async Task OnParametersSetAsync()
-    {
-        loading = true;
-        forbidden = false;
+	protected override async Task OnParametersSetAsync()
+	{
+		loading = true;
+		forbidden = false;
 
-        await using var db = await Factory.CreateDbContextAsync();
-        character = await db.Characters
-            .AsNoTracking()
-            .Include(c => c.User)
-            .FirstOrDefaultAsync(c => c.Id == Id);
+		await using var db = await Factory.CreateDbContextAsync();
+		character = await db.Characters
+				.AsNoTracking()
+				.Include(c => c.User)
+				.FirstOrDefaultAsync(c => c.Id == Id);
 
-        if (character is not null)
-        {
-            // Visible to the owner and to anyone who shares a campaign with the owner
-            var current = await CurrentUser.GetCurrentUserAsync();
-            if (current is null ||
-                (character.UserId != current.Id &&
-                 !await CurrentUser.SharesCampaignAsync(current.Id, character.UserId)))
-            {
-                forbidden = true;
-            }
-        }
-        loading = false;
-    }
+		if (character is not null)
+		{
+			// Visible to the owner and to anyone who shares a campaign with the owner
+			var current = await CurrentUser.GetCurrentUserAsync();
+			if (current is null ||
+					(character.UserId != current.Id &&
+					 !await CurrentUser.SharesCampaignAsync(current.Id, character.UserId)))
+			{
+				forbidden = true;
+			}
+		}
+		loading = false;
+	}
 }

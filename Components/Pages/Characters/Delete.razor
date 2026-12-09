@@ -10,61 +10,61 @@
 
 @if (loading)
 {
-    <p>Loading...</p>
+	<p>Loading...</p>
 }
 else if (notFound)
 {
-    <p class="text-danger">Character not found.</p>
+	<p class="text-danger">Character not found.</p>
 }
 else if (!allowed)
 {
-    <p class="text-danger">You can only delete your own characters.</p>
+	<p class="text-danger">You can only delete your own characters.</p>
 }
 else
 {
-    <h3>Are you sure you want to delete <strong>@name</strong>?</h3>
+	<h3>Are you sure you want to delete <strong>@name</strong>?</h3>
 
-    <button type="button" class="btn btn-danger" @onclick="DeleteAsync">Delete</button>
-    <a href="/characters">Cancel</a>
+	<button type="button" class="btn btn-primary" data-variant="danger" @onclick="DeleteAsync">Delete</button>
+	<a href="/characters">Cancel</a>
 }
 
 @code {
-    [Parameter] public int Id { get; set; }
+	[Parameter] public int Id { get; set; }
 
-    private string name = "";
-    private bool loading = true;
-    private bool notFound;
-    private bool allowed;
+	private string name = "";
+	private bool loading = true;
+	private bool notFound;
+	private bool allowed;
 
-    protected override async Task OnInitializedAsync()
-    {
-        await using var db = await Factory.CreateDbContextAsync();
-        var character = await db.Characters.AsNoTracking().FirstOrDefaultAsync(c => c.Id == Id);
+	protected override async Task OnInitializedAsync()
+	{
+		await using var db = await Factory.CreateDbContextAsync();
+		var character = await db.Characters.AsNoTracking().FirstOrDefaultAsync(c => c.Id == Id);
 
-        if (character is null)
-        {
-            notFound = true;
-        }
-        else
-        {
-            var current = await CurrentUser.GetCurrentUserAsync();
-            allowed = current is not null && character.UserId == current.Id;
-            name = character.Name;
-        }
-        loading = false;
-    }
+		if (character is null)
+		{
+			notFound = true;
+		}
+		else
+		{
+			var current = await CurrentUser.GetCurrentUserAsync();
+			allowed = current is not null && character.UserId == current.Id;
+			name = character.Name;
+		}
+		loading = false;
+	}
 
-    private async Task DeleteAsync()
-    {
-        await using var db = await Factory.CreateDbContextAsync();
-        var character = await db.Characters.FindAsync(Id);
-        if (character is null) { Nav.NavigateTo("/characters"); return; }
+	private async Task DeleteAsync()
+	{
+		await using var db = await Factory.CreateDbContextAsync();
+		var character = await db.Characters.FindAsync(Id);
+		if (character is null) { Nav.NavigateTo("/characters"); return; }
 
-        var current = await CurrentUser.GetCurrentUserAsync();
-        if (current is null || character.UserId != current.Id) return;
+		var current = await CurrentUser.GetCurrentUserAsync();
+		if (current is null || character.UserId != current.Id) return;
 
-        db.Characters.Remove(character);
-        await db.SaveChangesAsync();
-        Nav.NavigateTo("/characters");
-    }
+		db.Characters.Remove(character);
+		await db.SaveChangesAsync();
+		Nav.NavigateTo("/characters");
+	}
 }

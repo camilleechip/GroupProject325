@@ -9,63 +9,65 @@
 <PageTitle>New Character</PageTitle>
 <h1>New Character</h1>
 
-<EditForm Model="form" OnValidSubmit="SubmitAsync">
-    <DataAnnotationsValidator />
-    <ValidationSummary class="text-danger" />
+<div class="note-form">
+	<EditForm Model="form" OnValidSubmit="SubmitAsync">
+		<DataAnnotationsValidator />
+		<ValidationSummary class="text-danger" />
 
-    <div class="form-group mb-3">
-        <label for="name" class="control-label">Name</label>
-        <InputText id="name" class="form-control" @bind-Value="form.Name" />
-        <ValidationMessage For="() => form.Name" class="text-danger" />
-    </div>
+		<div class="form-field">
+			<label for="name" class="control-label">Name</label>
+			<InputText id="name" class="form-control" @bind-Value="form.Name" />
+			<ValidationMessage For="() => form.Name" class="text-danger" />
+		</div>
 
-    <div class="form-group mb-3">
-        <label for="description" class="control-label">Description</label>
-        <InputTextArea id="description" class="form-control" rows="5" @bind-Value="form.Description" />
-        <ValidationMessage For="() => form.Description" class="text-danger" />
-    </div>
+		<div class="form-field">
+			<label for="description" class="control-label">Description</label>
+			<InputTextArea id="description" class="form-control" rows="5" @bind-Value="form.Description" />
+			<ValidationMessage For="() => form.Description" class="text-danger" />
+		</div>
 
-    @if (error is not null)
-    {
-        <div class="text-danger mb-3">@error</div>
-    }
+		@if (error is not null)
+		{
+			<div class="text-danger mb-3">@error</div>
+		}
 
-    <button type="submit" class="btn btn-primary">Create</button>
-    <a href="/characters" class="btn btn-secondary">Back to List</a>
-</EditForm>
+		<button type="submit" class="btn btn-primary">Create</button>
+		<a href="/characters" class="btn fmt-btn">Go Back to List</a>
+	</EditForm>
+</div>
 
 @code {
-    private FormModel form = new();
-    private string? error;
+	private FormModel form = new();
+	private string? error;
 
-    // Only Name and Description are on the form; the owner is set 
-    // from the signed-in user
-    private class FormModel
-    {
-        [Required, StringLength(100, MinimumLength = 1)]
-        public string Name { get; set; } = "";
+	// Only Name and Description are on the form; the owner is set
+	// from the signed-in user
+	private class FormModel
+	{
+		[Required, StringLength(100, MinimumLength = 1)]
+		public string Name { get; set; } = "";
 
-        [StringLength(2000)]
-        public string? Description { get; set; }
-    }
+		[StringLength(2000)]
+		public string? Description { get; set; }
+	}
 
-    private async Task SubmitAsync()
-    {
-        var current = await CurrentUser.GetCurrentUserAsync();
-        if (current is null) { error = "You need to register first."; return; }
+	private async Task SubmitAsync()
+	{
+		var current = await CurrentUser.GetCurrentUserAsync();
+		if (current is null) { error = "You need to register first."; return; }
 
-        var description = form.Description?.Trim();
+		var description = form.Description?.Trim();
 
-        var character = new Character
-        {
-            Name = form.Name.Trim(),
-            Description = string.IsNullOrEmpty(description) ? null : description,
-            UserId = current.Id
-        };
+		var character = new Character
+		{
+			Name = form.Name.Trim(),
+			Description = string.IsNullOrEmpty(description) ? null : description,
+			UserId = current.Id
+		};
 
-        await using var db = await Factory.CreateDbContextAsync();
-        db.Characters.Add(character);
-        await db.SaveChangesAsync();
-        Nav.NavigateTo("/characters");
-    }
+		await using var db = await Factory.CreateDbContextAsync();
+		db.Characters.Add(character);
+		await db.SaveChangesAsync();
+		Nav.NavigateTo("/characters");
+	}
 }
