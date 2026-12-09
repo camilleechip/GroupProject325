@@ -6,7 +6,7 @@
 	<meta charset="utf-8" />
 	<meta name="description" content="Tabletop Ledger - Blazor Web App">
 	<meta name="author"
-		  content="Troy Bowman, Drew Breneman, Gage D'Orlando, Sierra Evans, Camille Huggins, & Harrison Merrill">
+				content="Troy Bowman, Drew Breneman, Gage D'Orlando, Sierra Evans, Camille Huggins, & Harrison Merrill">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<meta name="theme-color" content="#005633">
 	<meta name="color-scheme" content="light dark">
@@ -16,7 +16,10 @@
 	<title>@ViewData["Title"] - GroupProject325</title>
 
 	<!-- Logos and Favicons -->
-	<!-- Insert here once favicons are built -->
+	<link rel="icon" href="~/images/favicon.ico">
+	<link rel="icon" href="~/images/logo_icon192x.png" sizes="192x192">
+	<link rel="icon" href="~/images/logo_512x.png" sizes="512x512">
+	<link rel="apple-touch-icon" href="~/images/logo_apple180x.png" sizes="180x180">
 
 	<!-- Open Graph Metadata -->
 	<meta property="og:title" content="@ViewData["Title"]">
@@ -25,7 +28,7 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link rel="stylesheet"
-		  href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Trade+Winds&family=Cinzel+Decorative:wght@400;700;900&display=swap">
+				href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Trade+Winds&family=Cinzel+Decorative:wght@400;700;900&display=swap">
 	@* <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" /> *@
 	<link rel="stylesheet" href="~/css/styles.css" asp-append-version="true" />
 	<link rel="stylesheet" href="~/GroupProject325.styles.css" asp-append-version="true" />
@@ -84,10 +87,9 @@
 	
 	<header class="clearfix">
 		<figure class="logo">
-			@* <a href="/">
-				<img src="*">
+			<a href="/">
+				<img src="~/images/logo_512x.png" alt="logo">
 			</a>
-			NOTE: Logo goes here once created and finalized *@
 		</figure>
 
 		<div class="slogan">
@@ -123,63 +125,61 @@
 		<div class="burger-menu">
 			<button onclick="toggleMenu()">&#8801;</button>
 		</div>
+	</header>
 
-		@* <!--old: <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">-->  *@
-		<nav class="site-nav">
-			<div class="container-fluid">
-				<a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">GroupProject325</a>
-				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
-						aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-					<span class="navbar-toggler-icon"></span>
-				</button>
-				<div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-					<ul class="navbar-nav flex-grow-1">
-						<li class="nav-item">
-							<a class="nav-link text-dark" href="/">Home</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link text-dark" href="/campaigns">Campaigns</a>
-						</li>
-						@* <li class="nav-item">
+	<nav class="site-nav">
+		<div class="container-fluid">
+			<a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Group 325</a>
+			<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
+							aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+			<div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+				<ul class="navbar-nav flex-grow-1">
+					<li class="nav-item">
+						<a class="nav-link text-dark" href="/">Home</a>
+					</li>
+					<li class="nav-item">
+						<a class="nav-link text-dark" href="/campaigns">Campaigns</a>
+					</li>
+					@* <li class="nav-item">
 							<a class="nav-link text-dark" href="/dashboard">Dashboard</a>
 						</li> *@
+					<li class="nav-item">
+						<a class="nav-link text-dark" asp-area="" asp-controller="Inventory" asp-action="Index">Inventory</a>
+					</li>
+					@* Encounters page: list of encounters (EncounterController.Index) *@
+					<li class="nav-item">
+						<a class="nav-link text-dark" asp-area="" asp-controller="Encounter" asp-action="Index">
+							Encounters
+						</a>
+					</li>
+
+					@if (User.Identity?.IsAuthenticated == true)
+					{
 						<li class="nav-item">
-							<a class="nav-link text-dark" asp-area="" asp-controller="Inventory"
-							   asp-action="Index">Inventory</a>
-						</li>
-						@* Encounters page: list of encounters (EncounterController.Index) *@
-						<li class="nav-item">
-							<a class="nav-link text-dark" asp-area="" asp-controller="Encounter" asp-action="Index">
-								Encounters
+							<a class="nav-link text-dark" href="/me">
+								Account
 							</a>
 						</li>
-
-						@if (User.Identity?.IsAuthenticated == true)
-						{
-							<li class="nav-item">
-								<a class="nav-link text-dark" href="/me">
-									Account
-								</a>
-							</li>
-							<li class="nav-item">
-								<form asp-controller="Account" asp-action="Logout" method="post"
-									  style="display:inline; margin:0; padding:0;">
-									<button type="submit" class="nav-link text-dark">Logout</button>
-								</form>
-							</li>
-						}
-						else
-						{
-							<li class="nav-item">
-								<a class="nav-link text-dark" asp-area="" asp-controller="Account"
-								   asp-action="Login">Login</a>
-							</li>
-						}
-					</ul>
-				</div>
+						<li class="nav-item">
+							<form asp-controller="Account" asp-action="Logout" method="post"
+										style="display:inline; margin:0; padding:0;">
+								<button type="submit" class="nav-link text-dark">Logout</button>
+							</form>
+						</li>
+					}
+					else
+					{
+						<li class="nav-item">
+							<a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Login</a>
+						</li>
+					}
+				</ul>
 			</div>
-		</nav>
-	</header>
+		</div>
+	</nav>
+
 	<div class="container">
 		<main id="maincontent" role="main">
 			@RenderBody()
