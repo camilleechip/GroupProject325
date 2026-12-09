@@ -1,7 +1,7 @@
 @model IEnumerable<GroupProject325.Models.Campaign>
 
 @{
-    ViewData["Title"] = "Inventory Forms";
+	ViewData["Title"] = "Inventory Forms";
 }
 
 <h2>Inventory Forms</h2>
@@ -9,39 +9,31 @@
 <p>Create and manage inventory items and resources.</p>
 @foreach (var campaign in Model)
 {
-    <h3>@campaign.Title</h3>
+	<h3>@campaign.Title</h3>
 
-<h4>Items</h4>
+	<h4>Items</h4>
 
-<a asp-controller="Item" asp-action="Create"
-    asp-route-campaignId="@campaign.Id"
-    class="btn btn-primary">
-    Add Item
-</a>
+	<a asp-controller="Item" asp-action="Create" asp-route-campaignId="@campaign.Id" class="btn btn-primary">
+		Add Item
+	</a>
 
-<a asp-controller="CampaignInventory" 
-    asp-action="Details"
-    asp-route-id="@campaign.Id"
-    asp-route-section="items"
-    class="btn btn-secondary">
-    View Items
-</a>
+	<a asp-controller="CampaignInventory" asp-action="Details" asp-route-id="@campaign.Id" asp-route-section="items"
+		 class="btn btn-primary">
+		View Items
+	</a>
 
-<hr />
+	<br />
+	<hr />
+	<br />
 
-<h4>Minor Items</h4>
+	<h4>Minor Items</h4>
 
-<a asp-controller="MinorItem" asp-action="Create" 
-asp-route-campaignId="@campaign.Id"
-   class="btn btn-primary">
-    Add Currency or XP
-</a>
+	<a asp-controller="MinorItem" asp-action="Create" asp-route-campaignId="@campaign.Id" class="btn btn-primary">
+		Add Currency or XP
+	</a>
 
-<a asp-controller="CampaignInventory"
-    asp-action="Details"
-    asp-route-id="@campaign.Id"
-    asp-route-section="resources"
-    class="btn btn-secondary">
-    View Currency and XP
-</a>
+	<a asp-controller="CampaignInventory" asp-action="Details" asp-route-id="@campaign.Id" asp-route-section="resources"
+		 class="btn btn-primary">
+		View Currency and XP
+	</a>
 }
