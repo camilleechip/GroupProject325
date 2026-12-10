@@ -1,4 +1,3 @@
-
 @page "/users/{Id:guid}"
 @rendermode InteractiveServer
 @attribute [Authorize]
@@ -31,21 +30,23 @@ else
         <dt>Email</dt>
         <dd>@user.Email</dd>
 
-        <dt>Sign-in provider</dt>
+        <dt>Sign-in Provider</dt>
         <dd>@user.OAuthProvider</dd>
 
         <dt>Campaigns</dt>
-        @if (user.Memberships.Count == 0)
-        {
-            <dd>Not in a campaign</dd>
-        }
-
-        @foreach (var membership in user.Memberships)
-        {
-            <dd>
-                @membership.Campaign?.Title (@membership.Role)
-            </dd>
-        }
+        <dd>
+            @if (user.Memberships.Count == 0)
+            {
+                <span>Not in a campaign</span>
+            }
+            else
+            {
+                @foreach (var membership in user.Memberships.OrderBy(m => m.Campaign?.Title))
+                {
+                    <div>@membership.Campaign?.Title (@membership.Role)</div>
+                }
+            }
+        </dd>
     </dl>
 
     @if (isSelf)
