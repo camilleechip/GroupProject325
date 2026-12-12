@@ -51,9 +51,9 @@ else
 
 		<dt>XP</dt>
 		<dd>@encounter.XpReward</dd>
-		@* 
+
         <dt>Status</dt>
-        <dd>@(encounter.RewardsApplied ? "Applied (locked)" : "Not applied yet")</dd> *@
+        <dd>@(encounter.RewardsApplied ? "Applied (locked)" : "Not applied yet")</dd>
 
 		<dt>Created</dt>
 		<dd>@encounter.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</dd>
@@ -141,7 +141,7 @@ else
 		@if (confirming is null)
 		{
 			<div>
-				<button class="btn btn-primary" @onclick="AskApply" disabled="@busy">Save Encounter</button>
+				<button class="btn btn-primary" @onclick="AskApply" disabled="@busy">Apply Rewards</button>
 				<button class="btn btn-primary" @onclick="AskDelete" disabled="@busy">Delete</button>
 				<a href="/encounters" class="btn fmt-btn">Cancel and Go Back</a>
 			</div>
